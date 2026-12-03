@@ -935,7 +935,7 @@
     let s = 32, ox = 0, oy = 0, cw = 0, ch = 0;
 
     function resize() {
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const dpr = Math.min(1.5, window.devicePixelRatio || 1);
       cw = canvas.clientWidth; ch = canvas.clientHeight;
       canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1239,7 +1239,7 @@
     const ctx = canvas.getContext('2d');
     let cw = 0, ch = 0;
     function resize() {
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const dpr = Math.min(1.5, window.devicePixelRatio || 1);
       cw = canvas.clientWidth; ch = canvas.clientHeight;
       canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1459,7 +1459,7 @@
     const ctx = canvas.getContext('2d');
     let fs = 14, gw = 8, cols = 60, rows = 24, cw = 0, ch = 0;
     function resize() {
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const dpr = Math.min(1.5, window.devicePixelRatio || 1);
       cw = canvas.clientWidth; ch = canvas.clientHeight;
       canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1553,7 +1553,7 @@
     ox.textAlign = 'center'; ox.textBaseline = 'middle';
     const gx = LV_W / LV_COLS, gy = LV_H / LV_ROWS;
     function resize() {
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const dpr = Math.min(1.5, window.devicePixelRatio || 1);
       cw = canvas.clientWidth; ch = canvas.clientHeight;
       canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1577,14 +1577,24 @@
         const g = c.getContext('2d'); g.drawImage(stripImg, 0, 0);
         px8 = g.getImageData(0, 0, c.width, c.height).data;
       };
+      stripImg.onerror = () => { px8 = null; };
       stripImg.src = window.EXO_STRIP;
     }
     const RAMP = ' .,:;-~=+*xo#%@';
     function renderScene(t, P) {
-      if (!px8) { ox.fillStyle = P.sky; ox.fillRect(0, 0, LV_W, LV_H); return; }
+      if (!px8) {
+        const g = ox.createLinearGradient(0, 0, 0, LV_H);
+        g.addColorStop(0, '#6fb3d8'); g.addColorStop(0.5, '#cfe8c8'); g.addColorStop(0.52, '#2c8a9a'); g.addColorStop(1, '#0d3b52');
+        ox.fillStyle = g; ox.fillRect(0, 0, LV_W, LV_H);
+        ox.fillStyle = '#2f6b3a'; ox.beginPath(); ox.moveTo(0, LV_H * 0.52);
+        for (let x = 0; x <= LV_W; x += 12) ox.lineTo(x, LV_H * (0.44 + 0.05 * Math.sin(x * 0.03 + t * 0.2)));
+        ox.lineTo(LV_W, LV_H * 0.52); ox.closePath(); ox.fill();
+        ox.fillStyle = '#ffe9a8'; ox.beginPath(); ox.arc(LV_W * 0.75, LV_H * 0.18, LV_H * 0.06, 0, 7); ox.fill();
+        lastKey = -1; return;
+      }
       const N = window.EXO_STRIP_N, W = window.EXO_STRIP_W, H = window.EXO_STRIP_H, FPS = window.EXO_STRIP_FPS;
       const ft = (((t * FPS) % N) + N) % N;
-      const key = Math.floor(ft * 4);
+      const key = Math.floor(ft * 2);
       if (key === lastKey) return;
       lastKey = key;
       const i0 = Math.floor(ft) % N, i1 = (i0 + 1) % N, f = ft - Math.floor(ft);
