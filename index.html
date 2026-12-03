@@ -1,0 +1,2063 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0c1020">
+<title>EXODUS</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; background: #0c1020; font-family: system-ui, -apple-system, sans-serif; color: #e8ecf8; }
+  .screen { position: fixed; inset: 0; display: none; }
+  .screen.on { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  button { font-family: inherit; cursor: pointer; border: none; }
+
+  /* title (approved Blueprint 3D layout) */
+  #scr-title { background: #0d1b33; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  #scr-title.on { display: block; }
+  #title-cv { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #title-btns { position: absolute; left: 5%; top: 33%; z-index: 2; display: none; flex-direction: column; gap: 6px; width: 17.5%; min-width: 128px; }
+  #scr-title.on #title-btns { display: flex; }
+  .t-btn { padding: 7px 4px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: clamp(9px, 2.6vh, 14px); font-weight: 700; letter-spacing: 0.16em; color: var(--tc, #cfe3ff); background: rgba(8,14,30,0.45); border: 2px dashed var(--tb, #5577b8); border-radius: 2px; }
+  .t-btn:active { transform: translateY(2px); }
+  #btn-play { background: var(--tp, rgba(224,69,123,0.4)); font-weight: 800; }
+  .badge-btn { position: absolute; z-index: 2; padding: 5px 12px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: clamp(8px, 2.2vh, 12px); font-weight: 700; letter-spacing: 0.12em; color: var(--tc, #cfe3ff); background: rgba(8,14,30,0.45); border: 2px dashed var(--tb, #5577b8); border-radius: 2px; }
+  #btn-sound-title { right: 1.8%; top: calc(3.5% + env(safe-area-inset-top)); }
+
+  /* intro */
+  #scr-intro { background: #0a1430; }
+  #intro-cv { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #btn-skip { position: absolute; bottom: calc(18px + env(safe-area-inset-bottom)); right: 18px; z-index: 3; padding: 10px 22px; border-radius: 4px; background: rgba(16,32,68,0.9); border: 2px solid #4a6db3; color: #cfe3ff; font-weight: 800; font-size: 13px; letter-spacing: 0.12em; font-family: ui-monospace, Menlo, Consolas, monospace; }
+
+  /* levels (approved lakeside reel scene + swipe circles) */
+  #scr-levels { background: #0d1b33; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  #scr-levels.on { display: block; }
+  #levels-cv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+  #lv-top { position: absolute; top: 0; left: 0; right: 0; z-index: 2; display: none; align-items: center; justify-content: space-between; padding: calc(2% + env(safe-area-inset-top)) 2% 0; pointer-events: none; }
+  #lv-top > * { pointer-events: auto; }
+  #lv-top .badge-btn { position: static; }
+  #scr-levels.on #lv-top { display: flex; }
+  #levels-heading { font-size: clamp(9px, 2.6vh, 14px); font-weight: 700; letter-spacing: 0.12em; color: var(--tc, #cfe3ff); padding: 5px 14px; background: rgba(8,14,30,0.45); border: 2px dashed var(--tb, #5577b8); border-radius: 2px; }
+  #btn-lv-sound { position: static; }
+  #btn-lv-play { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(2.5% + env(safe-area-inset-bottom)); z-index: 2; padding: 7px 22px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: clamp(9px, 2.6vh, 14px); font-weight: 800; letter-spacing: 0.16em; color: var(--tc, #cfe3ff); background: var(--tp, rgba(224,69,123,0.4)); border: 2px dashed var(--tb, #5577b8); border-radius: 2px; display: none; }
+  #scr-levels.on #btn-lv-play { display: block; }
+  #btn-lv-play.locked { opacity: 0.45; }
+
+  /* game */
+  #scr-game { background: #0c1020; }
+  #cv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+  #hud { position: fixed; top: 0; left: 0; right: 0; display: none; align-items: center; gap: 6px; padding: calc(6px + env(safe-area-inset-top)) 8px 6px; background: linear-gradient(rgba(8,10,22,0.88), rgba(8,10,22,0.55) 75%, transparent); z-index: 5; flex-wrap: wrap; }
+  #hud.on { display: flex; }
+  .hud-item { background: rgba(28,36,64,0.85); border-radius: 9px; padding: 5px 10px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+  #hud-goal { background: rgba(120,60,60,0.85); }
+  #hud-goal.met { background: rgba(40,110,60,0.9); }
+  .hud-btn { background: rgba(28,36,64,0.85); color: #e8ecf8; border-radius: 9px; padding: 5px 12px; font-size: 14px; font-weight: 800; }
+  .flash { animation: flashA 0.5s; }
+  @keyframes flashA { 0%, 100% { background: rgba(28,36,64,0.85); } 50% { background: #a03030; } }
+
+  /* overlays */
+  .overlay { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(5,7,16,0.72); z-index: 10; padding: 20px; }
+  .overlay.on { display: flex; }
+  .card { background: #161d36; border: 1px solid #2a3558; border-radius: 18px; padding: 26px 24px; max-width: 420px; width: 100%; text-align: center; box-shadow: 0 18px 50px rgba(0,0,0,0.55); }
+  .card h2 { letter-spacing: 0.12em; margin-bottom: 12px; font-size: 22px; }
+  .card p { font-size: 15px; line-height: 1.55; opacity: 0.92; }
+  .card .big-btn { margin-top: 20px; padding: 13px 40px; font-size: 17px; font-weight: 800; border-radius: 12px; background: #ffd166; color: #0c1020; }
+  .card .row { display: flex; gap: 10px; justify-content: center; margin-top: 16px; flex-wrap: wrap; }
+  .card .row button { padding: 11px 20px; border-radius: 10px; background: #232a44; color: #e8ecf8; font-weight: 700; font-size: 15px; }
+  #tut-count { margin-top: 12px; font-size: 12px; opacity: 0.55; letter-spacing: 0.3em; }
+  #r-title.win { color: #7fe6a0; }
+  #r-title.lose { color: #e07f7f; }
+  #r-stars { font-size: 38px; color: #ffd166; margin: 6px 0 12px; letter-spacing: 0.1em; }
+  #r-stars i { font-style: normal; color: #333d5e; }
+  .r-line { display: flex; justify-content: space-between; padding: 6px 4px; font-size: 15px; border-bottom: 1px solid #232c4c; }
+  .r-line span:first-child { opacity: 0.75; }
+
+  /* rotate hint */
+  #rotate-hint { position: fixed; bottom: calc(14px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); display: none; align-items: center; gap: 10px; background: rgba(28,36,64,0.95); padding: 10px 16px; border-radius: 12px; font-size: 13px; font-weight: 600; z-index: 8; }
+  #rotate-hint.on { display: flex; }
+  #rotate-dismiss { background: none; color: #8fa1d0; font-size: 16px; padding: 2px 6px; }
+</style>
+</head>
+<body>
+  <!-- title -->
+  <div class="screen" id="scr-title">
+    <canvas id="title-cv"></canvas>
+    <div id="title-btns">
+      <button class="t-btn" id="btn-play">START GAME</button>
+      <button class="t-btn" id="btn-levels">LEVELS</button>
+      <button class="t-btn" id="btn-controls">CONTROLS</button>
+      <button class="t-btn" id="btn-howto">HOW TO PLAY</button>
+    </div>
+    <button class="badge-btn" id="btn-sound-title">SOUND: ON</button>
+  </div>
+
+  <!-- intro journey -->
+  <div class="screen" id="scr-intro">
+    <canvas id="intro-cv"></canvas>
+    <button id="btn-skip">SKIP &gt;&gt;</button>
+  </div>
+
+  <!-- levels -->
+  <div class="screen" id="scr-levels">
+    <canvas id="levels-cv"></canvas>
+    <div id="lv-top">
+      <button class="badge-btn" id="btn-back-title">&lt; BACK</button>
+      <div id="levels-heading">LEVEL 1 / 50</div>
+      <button class="badge-btn" id="btn-lv-sound">SOUND: ON</button>
+    </div>
+    <button id="btn-lv-play">PLAY LEVEL 1</button>
+  </div>
+
+  <!-- game -->
+  <div class="screen" id="scr-game">
+    <canvas id="cv"></canvas>
+  </div>
+  <div id="hud">
+    <span class="hud-item" id="hud-level">LEVEL 1</span>
+    <span class="hud-item" id="hud-goal">SAVE 11</span>
+    <span class="hud-item">🧍 <span id="hud-saved">0/0</span></span>
+    <span class="hud-item">💀 <span id="hud-died">0</span></span>
+    <span class="hud-item">⏱ <span id="hud-time">0:00</span></span>
+    <span class="hud-item" id="hud-cmd">5 CMD</span>
+    <span class="hud-item" id="hud-beacon">2 BCN</span>
+    <button class="hud-btn" id="btn-speed">1x</button>
+    <button class="hud-btn" id="btn-mute">🔊</button>
+    <button class="hud-btn" id="btn-pause">☰</button>
+  </div>
+
+  <!-- rotate hint -->
+  <div id="rotate-hint"><span>📱 Rotate your phone for the best view</span><button id="rotate-dismiss">✕</button></div>
+
+  <!-- controls -->
+  <div class="overlay" id="controls">
+    <div class="card">
+      <h2>CONTROLS</h2>
+      <p style="text-align:left">
+        TAP a street &nbsp;-&nbsp; drop a beacon (people near it learn the way out)<br><br>
+        TAP a yellow gate &nbsp;-&nbsp; close / open it<br><br>
+        1x / 2x &nbsp;-&nbsp; game speed<br><br>
+        [S] / [X] &nbsp;-&nbsp; sound on / off<br><br>
+        [=] &nbsp;-&nbsp; pause menu
+      </p>
+      <button class="big-btn" id="btn-controls-close">GOT IT</button>
+    </div>
+  </div>
+
+  <!-- tutorial -->
+  <div class="overlay" id="tutorial">
+    <div class="card">
+      <h2 id="tut-title"></h2>
+      <p id="tut-body"></p>
+      <div id="tut-count">1 / 3</div>
+      <button class="big-btn" id="tut-next">GOT IT</button>
+    </div>
+  </div>
+
+  <!-- pause -->
+  <div class="overlay" id="pause-menu">
+    <div class="card">
+      <h2>PAUSED</h2>
+      <div class="row">
+        <button id="btn-resume">RESUME</button>
+        <button id="btn-restart">RESTART</button>
+        <button id="btn-quit">LEVELS</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- result -->
+  <div class="overlay" id="result">
+    <div class="card">
+      <h2 id="r-title"></h2>
+      <div id="r-stars"></div>
+      <div id="r-lines"></div>
+      <div class="row">
+        <button id="btn-r-retry">RETRY</button>
+        <button id="btn-r-next">NEXT →</button>
+        <button id="btn-r-levels">LEVELS</button>
+      </div>
+    </div>
+  </div>
+
+                  <script src="s0.js"></script><script src="s1.js"></script><script src="s2.js"></script><script>window.EXO_STRIP=window.EXO_SP;window.EXO_STRIP_N=84;window.EXO_STRIP_W=96;window.EXO_STRIP_H=113;window.EXO_STRIP_FPS=3.5;</script><script>
+// EXODUS - seeded RNG (mulberry32) + helpers. Node + browser.
+(function (root) {
+  function hashStr(s) {
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function makeRng(seed) {
+    const rand = mulberry32(seed);
+    return {
+      next: rand,
+      int: (lo, hi) => lo + Math.floor(rand() * (hi - lo + 1)), // inclusive
+      pick: (arr) => arr[Math.floor(rand() * arr.length)],
+      chance: (p) => rand() < p,
+      shuffle(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(rand() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+      },
+    };
+  }
+  const api = { hashStr, mulberry32, makeRng };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.ExodusRng = api;
+})(typeof self !== 'undefined' ? self : this);
+
+// EXODUS - level generation (seeded, 50 levels) + hazard scheduling. Node + browser.
+(function (root) {
+  const R = (typeof module !== 'undefined' && module.exports) ? require('./rng.js') : root.ExodusRng;
+  const W = 20, H = 14;
+  const BUILDING = 1, ROAD = 0, EXIT = 2;
+
+  function idx(x, y) { return y * W + x; }
+  function inb(x, y) { return x >= 0 && y >= 0 && x < W && y < H; }
+  const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+  function civiliansFor(level) { return 18 + Math.round((level - 1) * 42 / 49); } // 18 -> 60
+  function hazardsFor(level) { return Math.min(5, 1 + Math.floor((level - 1) / 12)); } // 1 -> 5
+  function beaconsFor(level) { return 2 + Math.floor((level - 1) / 12); } // 2 -> 6
+  function commandsFor(level) { return beaconsFor(level) + 3; }
+
+  // Carve a city: seeded street grid + connectors, exits on edges, gates at junctions.
+  function carveBase(level, rng) {
+    const g = new Array(W * H).fill(BUILDING);
+    const rows = rng.shuffle([2, 3, 4, 5, 6, 7, 8, 9, 10, 11]).slice(0, rng.int(2, 3)).sort((a, b) => a - b);
+    const cols = rng.shuffle([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]).slice(0, rng.int(2, 3)).sort((a, b) => a - b);
+    for (const y of rows) for (let x = 0; x < W; x++) g[idx(x, y)] = ROAD;
+    for (const x of cols) for (let y = 0; y < H; y++) g[idx(x, y)] = ROAD;
+    // a couple of short connector segments for variety
+    const extra = rng.int(1, 3);
+    for (let i = 0; i < extra; i++) {
+      const horiz = rng.chance(0.5);
+      if (horiz) {
+        const y = rng.int(1, H - 2), x0 = rng.int(0, W - 6), len = rng.int(3, 6);
+        for (let x = x0; x < Math.min(W, x0 + len); x++) g[idx(x, y)] = ROAD;
+      } else {
+        const x = rng.int(1, W - 2), y0 = rng.int(0, H - 6), len = rng.int(3, 6);
+        for (let y = y0; y < Math.min(H, y0 + len); y++) g[idx(x, y)] = ROAD;
+      }
+    }
+    return { g, rows, cols };
+  }
+
+  function pickExits(g, rng) {
+    const count = rng.int(2, 3);
+    const edges = rng.shuffle(['N', 'S', 'W', 'E']).slice(0, count);
+    const exits = [];
+    for (const e of edges) {
+      let cands = [];
+      if (e === 'N') for (let x = 1; x < W - 1; x++) if (g[idx(x, 0)] === ROAD || g[idx(x, 1)] === ROAD) cands.push([x, 0]);
+      if (e === 'S') for (let x = 1; x < W - 1; x++) if (g[idx(x, H - 1)] === ROAD || g[idx(x, H - 2)] === ROAD) cands.push([x, H - 1]);
+      if (e === 'W') for (let y = 1; y < H - 1; y++) if (g[idx(0, y)] === ROAD || g[idx(1, y)] === ROAD) cands.push([0, y]);
+      if (e === 'E') for (let y = 1; y < H - 1; y++) if (g[idx(W - 1, y)] === ROAD || g[idx(W - 2, y)] === ROAD) cands.push([W - 1, y]);
+      if (!cands.length) continue;
+      const [x, y] = rng.pick(cands);
+      g[idx(x, y)] = EXIT;
+      exits.push({ x, y, edge: e, id: exits.length, shut: false });
+    }
+    // guarantee at least 2 exits: force edge road ends if needed
+    while (exits.length < 2) {
+      const x = rng.int(1, W - 2);
+      g[idx(x, 0)] = EXIT; g[idx(x, 1)] = ROAD;
+      exits.push({ x, y: 0, edge: 'N', id: exits.length, shut: false });
+    }
+    return exits;
+  }
+
+  function roadCells(g) {
+    const out = [];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (g[idx(x, y)] === ROAD) out.push({ x, y });
+    return out;
+  }
+
+  function roadDegree(g, x, y) {
+    let d = 0;
+    for (const [dx, dy] of DIRS) if (inb(x + dx, y + dy) && g[idx(x + dx, y + dy)] !== BUILDING) d++;
+    return d;
+  }
+
+  function pickGates(g, rng, level) {
+    const juncs = roadCells(g).filter(c => roadDegree(g, c.x, c.y) >= 3 && g[idx(c.x, c.y)] === ROAD);
+    rng.shuffle(juncs);
+    const n = Math.min(juncs.length, 3 + Math.floor((level - 1) / 10)); // 3 -> 7
+    return juncs.slice(0, n).map((c, i) => ({ x: c.x, y: c.y, id: i, open: true }));
+  }
+
+  function manh(a, b) { return Math.abs(a.x - b.x) + Math.abs(a.y - b.y); }
+
+  function pickClusters(g, exits, rng, nCiv) {
+    const roads = roadCells(g).filter(c => exits.every(e => manh(c, e) >= 5));
+    const nClusters = Math.min(4, Math.max(2, Math.round(nCiv / 16)));
+    const centers = [];
+    let guard = 0;
+    while (centers.length < nClusters && roads.length && guard++ < 200) {
+      const c = rng.pick(roads);
+      if (centers.every(o => manh(o, c) >= 6)) centers.push(c);
+    }
+    if (!centers.length) centers.push(roads[0] || { x: 1, y: 1 });
+    // assign civilians to nearest cluster center, placed on free road cells near center
+    const spawns = [];
+    const used = new Set();
+    const per = Math.ceil(nCiv / centers.length);
+    for (const c of centers) {
+      const near = roadCells(g)
+        .filter(r => g[idx(r.x, r.y)] === ROAD && !used.has(idx(r.x, r.y)))
+        .sort((a, b) => manh(a, c) - manh(b, c));
+      for (let i = 0; i < per && spawns.length < nCiv && i < near.length; i++) {
+        used.add(idx(near[i].x, near[i].y));
+        spawns.push({ x: near[i].x, y: near[i].y, cluster: centers.indexOf(c) });
+      }
+    }
+    // top-up if short
+    const rest = roadCells(g).filter(r => !used.has(idx(r.x, r.y)) && g[idx(r.x, r.y)] === ROAD);
+    let ri = 0;
+    while (spawns.length < nCiv && ri < rest.length) {
+      used.add(idx(rest[ri].x, rest[ri].y));
+      spawns.push({ x: rest[ri].x, y: rest[ri].y, cluster: 0 });
+      ri++;
+    }
+    return { centers, spawns };
+  }
+
+  // Hazard schedule: entries {type, seed, t0 (lethal start), warn0 (warning start), ...}
+  function scheduleHazards(level, rng, hazardSeed, clusters) {
+    const types = ['FIRE', 'FLOOD', 'WIND'];
+    const n = hazardsFor(level);
+    const out = [];
+    const hr = R.makeRng(hazardSeed);
+    for (let i = 0; i < n; i++) {
+      const type = types[(level + i * 2 + hr.int(0, 2)) % 3];
+      const warn0 = Math.max(5, 8 + i * hr.int(9, 15) + hr.int(0, 4) - Math.floor(level / 10));
+      const target = hr.pick(clusters.centers);
+      out.push({ id: i, type, warn0, t0: warn0 + 3, seed: hr.int(1, 1e9), tx: target.x, ty: target.y });
+    }
+    return out;
+  }
+
+  function generate(level, salt) {
+    const rng = R.makeRng(R.hashStr('exodus-level-' + level + '-' + (salt || 0)));
+    const { g } = carveBase(level, rng);
+    const exits = pickExits(g, rng);
+    const gates = pickGates(g, rng, level);
+    const nCiv = civiliansFor(level);
+    const clusters = pickClusters(g, exits, rng, nCiv);
+    return {
+      level, w: W, h: H, grid: g, exits, gates,
+      civilians: nCiv, clusters,
+      beaconsMax: beaconsFor(level),
+      commandsMax: commandsFor(level),
+      hazardSeedBase: R.hashStr('exodus-haz-' + level + '-' + (salt || 0)),
+      salt: salt || 0,
+      hazardCount: hazardsFor(level),
+    };
+  }
+
+  const api = { W, H, BUILDING, ROAD, EXIT, DIRS, idx, inb, manh, generate, civiliansFor, hazardsFor, beaconsFor, commandsFor, scheduleHazards, roadCells };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.ExodusLevels = api;
+})(typeof self !== 'undefined' ? self : this);
+
+// EXODUS - baked tuning table (salt + T_LIMIT per level), generated by test/test.js
+(function(root){const T={"1":{"salt":0,"T":120},"2":{"salt":0,"T":35},"3":{"salt":0,"T":35},"4":{"salt":0,"T":35},"5":{"salt":0,"T":120},"6":{"salt":0,"T":35},"7":{"salt":0,"T":120},"8":{"salt":0,"T":120},"9":{"salt":0,"T":35},"10":{"salt":0,"T":36},"11":{"salt":0,"T":120},"12":{"salt":0,"T":37},"13":{"salt":0,"T":35},"14":{"salt":0,"T":120},"15":{"salt":1,"T":120},"16":{"salt":0,"T":120},"17":{"salt":1,"T":120},"18":{"salt":0,"T":35},"19":{"salt":1,"T":35},"20":{"salt":0,"T":120},"21":{"salt":4,"T":35},"22":{"salt":0,"T":120},"23":{"salt":0,"T":35},"24":{"salt":0,"T":120},"25":{"salt":0,"T":120},"26":{"salt":6,"T":120},"27":{"salt":0,"T":48},"28":{"salt":0,"T":35},"29":{"salt":0,"T":41},"30":{"salt":0,"T":120},"31":{"salt":1,"T":35},"32":{"salt":0,"T":35},"33":{"salt":0,"T":39},"34":{"salt":0,"T":35},"35":{"salt":1,"T":120},"36":{"salt":1,"T":120},"37":{"salt":0,"T":120},"38":{"salt":1,"T":35},"39":{"salt":1,"T":61},"40":{"salt":3,"T":52},"41":{"salt":0,"T":35},"42":{"salt":0,"T":40},"43":{"salt":4,"T":36},"44":{"salt":0,"T":120},"45":{"salt":1,"T":35},"46":{"salt":0,"T":35},"47":{"salt":0,"T":35},"48":{"salt":0,"T":36},"49":{"salt":0,"T":35},"50":{"salt":0,"T":39}};if(typeof module!=='undefined'&&module.exports)module.exports=T;else root.ExodusTuning=T;})(typeof self!=='undefined'?self:this);
+
+// EXODUS - deterministic simulation. Fixed dt ticks; identical at any playback speed. Node + browser.
+(function (root) {
+  const R = (typeof module !== 'undefined' && module.exports) ? require('./rng.js') : root.ExodusRng;
+  const L = (typeof module !== 'undefined' && module.exports) ? require('./levels.js') : root.ExodusLevels;
+  const { W, H, BUILDING, ROAD, EXIT, DIRS, idx, inb, manh } = L;
+  const DT = 0.1; // sim seconds per tick
+
+  // passable for movement/pathing: road or exit, gate open if a gate sits there
+  function passable(state, x, y, forWander) {
+    if (!inb(x, y)) return false;
+    const c = state.level.grid[idx(x, y)];
+    if (c === BUILDING) return false;
+    if (forWander && c === EXIT) return false; // wanderers don't know exits
+    const g = state.gateAt[idx(x, y)];
+    if (g && !g.open) return false;
+    return true;
+  }
+
+  // BFS path from (sx,sy) to nearest open exit. Avoids lethal; warned cells cost heavily.
+  function findPath(state, sx, sy) {
+    const prev = new Int16Array(W * H).fill(-1);
+    const cost = new Float32Array(W * H).fill(Infinity);
+    const q = [idx(sx, sy)];
+    cost[idx(sx, sy)] = 0;
+    let qi = 0;
+    const targets = [];
+    while (qi < q.length) {
+      const cur = q[qi++];
+      const cx = cur % W, cy = (cur / W) | 0;
+      if (state.level.grid[cur] === EXIT) {
+        const ex = state.exitAt[cur];
+        if (ex && !ex.shut) { targets.push(cur); break; }
+      }
+      for (const [dx, dy] of DIRS) {
+        const nx = cx + dx, ny = cy + dy;
+        if (!passable(state, nx, ny, false)) continue;
+        const hz = state.hazards[idx(nx, ny)];
+        let step = 1;
+        if (hz === 2) step = 100;   // lethal: effectively blocked
+        else if (hz === 1) step = 20; // warned: strongly avoided
+        const nc = cost[cur] + step;
+        if (nc < cost[idx(nx, ny)]) {
+          cost[idx(nx, ny)] = nc;
+          prev[idx(nx, ny)] = cur;
+          if (step < 100) q.push(idx(nx, ny));
+        }
+      }
+    }
+    if (!targets.length) return null;
+    const path = [];
+    let cur = targets[0];
+    while (cur !== -1 && cur !== idx(sx, sy)) { path.unshift({ x: cur % W, y: (cur / W) | 0 }); cur = prev[cur]; }
+    return path.length ? path : null;
+  }
+
+  function nearestRoadCell(state, x, y) {
+    let best = null, bd = 1e9;
+    for (let yy = Math.max(0, y - 4); yy <= Math.min(H - 1, y + 4); yy++)
+      for (let xx = Math.max(0, x - 4); xx <= Math.min(W - 1, x + 4); xx++) {
+        if (state.level.grid[idx(xx, yy)] === ROAD) {
+          const d = Math.abs(xx - x) + Math.abs(yy - y);
+          if (d < bd) { bd = d; best = { x: xx, y: yy }; }
+        }
+      }
+    return best || { x, y };
+  }
+
+  function initState(level, hazards) {
+    const rng = R.makeRng(R.hashStr('exodus-sim-' + level.level));
+    const gateAt = new Array(W * H).fill(null);
+    for (const g of level.gates.map(g => ({ ...g }))) gateAt[idx(g.x, g.y)] = g;
+    const exitAt = new Array(W * H).fill(null);
+    for (const e of level.exits.map(e => ({ ...e }))) exitAt[idx(e.x, e.y)] = e;
+    const peds = level.clusters.spawns.map((s, i) => ({
+      id: i, x: s.x, y: s.y, cx: s.x, cy: s.y, // float pos starts at cell
+      cluster: s.cluster, alive: true, saved: false,
+      mode: 'wander', guided: false, target: null, path: null, pi: 0,
+      idleT: rng.next() * 1.2, repathT: 0, hue: (i * 47 + level.level * 13) % 360,
+      bob: 0, deadT: -1,
+    }));
+    return {
+      level, t: 0, tick: 0, rng,
+      peds, beacons: [], gateAt, exitAt,
+      hazards: new Array(W * H).fill(0), // 0 none, 1 warn, 2 lethal
+      hazExp: new Float32Array(W * H).fill(0), // lethal-until time for FIRE/FLOOD cells (0 = not timed / wind-managed)
+      hazardRuns: hazards.map(h => ({ ...h, cells: [], front: null, dir: null, bandW: 2, done: false, budget: 0, nextSpread: h.t0, warnedAhead: new Set() })),
+      saved: 0, died: 0, commandsUsed: 0, reroutes: 0, lastSaveT: 0,
+      flowAcc: 0, flowN: 0, flowSampleT: 0,
+      over: false, result: null,
+    };
+  }
+
+  // ---- hazards ----
+  function hazardTick(state, run) {
+    const t = state.t;
+    if (run.done) return;
+    const lev = state.level;
+    if (run.type === 'FIRE' || run.type === 'FLOOD') {
+      if (!run.budget) run.budget = (run.type === 'FIRE' ? 4 : 5) + Math.floor(lev.level / 4);
+      if (!run.started && t >= run.warn0) {
+        run.started = true;
+        const c = nearestRoadCell(state, run.tx, run.ty);
+        run.seedCell = c;
+        state.hazards[idx(c.x, c.y)] = 1;
+        run.cells.push({ x: c.x, y: c.y, warnAt: run.warn0, lethalAt: run.t0 });
+      }
+      if (run.started) {
+        for (const c of run.cells) {
+          const ci = idx(c.x, c.y);
+          if (t >= c.lethalAt && state.hazards[ci] === 1) {
+            state.hazards[ci] = 2;
+            state.hazExp[ci] = c.lethalAt + (run.type === 'FIRE' ? 14 : 22); // burns out / recedes
+            const ex = state.exitAt[ci];
+            if (ex) ex.shut = true;
+          }
+        }
+        if (t >= run.nextSpread && run.cells.length < run.budget) {
+          run.nextSpread = t + (run.type === 'FIRE' ? 2.5 : 4.0);
+          const frontier = run.cells[run.cells.length - 1];
+          const rr = run.rng || (run.rng = R.makeRng(run.seed));
+          const opts = [];
+          for (const base of run.cells.slice(-3)) {
+            for (const [dx, dy] of DIRS) {
+              const nx = base.x + dx, ny = base.y + dy;
+              if (!inb(nx, ny)) continue;
+              const ni = idx(nx, ny);
+              if (state.level.grid[ni] === BUILDING || state.hazards[ni] !== 0) continue;
+              const g = state.gateAt[ni];
+              if (g && !g.open) continue; // closed gate blocks spread
+              opts.push({ x: nx, y: ny });
+            }
+          }
+          if (opts.length) {
+            const c = rr.pick(opts);
+            state.hazards[idx(c.x, c.y)] = 1;
+            run.cells.push({ x: c.x, y: c.y, warnAt: t, lethalAt: t + 3 });
+          } else run.done = true;
+        }
+        if (run.cells.length >= run.budget) run.done = true;
+      }
+    } else if (run.type === 'WIND') {
+      if (!run.started && t >= run.warn0) {
+        run.started = true;
+        const rr = R.makeRng(run.seed);
+        run.dir = rr.pick([[1, 0], [-1, 0], [0, 1], [0, -1]]);
+        run.pos = run.dir[0] === 1 ? -2 : run.dir[0] === -1 ? W + 1 : run.dir[1] === 1 ? -2 : H + 1;
+        run.warnedAhead = new Set();
+      }
+      if (run.started && !run.done && t >= run.t0) {
+        if (!run.nextMove || t >= run.nextMove) {
+          run.nextMove = t + 0.8;
+          run.pos += run.dir[0] !== 0 ? run.dir[0] : run.dir[1];
+          // clear old band (leave fire/flood cells to their own expiry)
+          for (let i = 0; i < W * H; i++) if (run.bandCells && run.bandCells.has(i) && state.hazExp[i] === 0) state.hazards[i] = 0;
+          run.bandCells = new Set();
+          const lim = run.dir[0] !== 0 ? H : W;
+          for (let a = 0; a < lim; a++) {
+            for (let w2 = 0; w2 < run.bandW; w2++) {
+              const p = run.pos - w2 * (run.dir[0] !== 0 ? run.dir[0] : run.dir[1]);
+              const x = run.dir[0] !== 0 ? p : a;
+              const y = run.dir[0] !== 0 ? a : p;
+              if (inb(x, y) && state.level.grid[idx(x, y)] !== BUILDING) {
+                state.hazards[idx(x, y)] = 2;
+                run.bandCells.add(idx(x, y));
+                const ex = state.exitAt[idx(x, y)];
+                if (ex) ex.shut = true;
+              }
+            }
+          }
+          const edge = run.dir[0] === 1 ? W + 1 : run.dir[0] === -1 ? -2 : run.dir[1] === 1 ? H + 1 : -2;
+          if (run.pos === edge) { run.done = true; for (const i of run.bandCells) if (state.hazExp[i] === 0) state.hazards[i] = 0; }
+        }
+      }
+    }
+  }
+
+  // ---- pedestrians ----
+  function cellOf(p) { return { x: Math.round(p.x), y: Math.round(p.y) }; }
+
+  function safeNeighbor(state, x, y, forWander) {
+    const opts = [];
+    for (const [dx, dy] of DIRS) {
+      const nx = x + dx, ny = y + dy;
+      if (!passable(state, nx, ny, forWander)) continue;
+      const hz = state.hazards[idx(nx, ny)];
+      if (hz === 0) opts.push({ x: nx, y: ny, score: 0 });
+      else if (hz === 1) opts.push({ x: nx, y: ny, score: 1 });
+    }
+    opts.sort((a, b) => a.score - b.score);
+    return opts;
+  }
+
+  function pedTick(state, p) {
+    if (!p.alive || p.saved) return;
+    const c = cellOf(p);
+    const ci = idx(c.x, c.y);
+    // death check
+    if (state.hazards[ci] === 2) { p.alive = false; p.deadT = state.t; state.died++; return; }
+    // saved check
+    const ex = state.exitAt[ci];
+    if (ex && !ex.shut && p.mode === 'guided' && Math.abs(p.x - ex.x) < 0.3 && Math.abs(p.y - ex.y) < 0.3) {
+      p.saved = true; state.saved++; state.lastSaveT = state.t; return;
+    }
+
+    const dangerHere = state.hazards[ci] === 1;
+    const dangerAdj = DIRS.some(([dx, dy]) => inb(c.x + dx, c.y + dy) && state.hazards[idx(c.x + dx, c.y + dy)] === 2);
+
+    // beacon coverage latches guidance: once pinged, a pedestrian keeps the route
+    if (!p.guided) {
+      for (const b of state.beacons) if (manh(b, c) <= 3) { p.guided = true; break; }
+    }
+    p.mode = p.guided ? 'guided' : 'wander';
+    const beacon = p.guided;
+
+    let tx = null, ty = null, speed = 2.2;
+
+    if (dangerHere || dangerAdj) {
+      const opts = safeNeighbor(state, c.x, c.y, p.mode !== 'guided');
+      if (opts.length) { tx = opts[0].x; ty = opts[0].y; speed = 3.4; p.path = null; }
+    }
+
+    if (tx === null && p.mode === 'guided' && beacon) {
+      speed = 2.7;
+      p.repathT -= DT;
+      if (!p.path || p.repathT <= 0) {
+        // directed by the beacon network: route straight to nearest open exit
+        p.path = findPath(state, c.x, c.y); p.pi = 0; p.repathT = 1.0;
+        if (p.path) state.reroutes++;
+      }
+      if (p.path && p.pi < p.path.length) {
+        const n = p.path[p.pi];
+        if (state.hazards[idx(n.x, n.y)] === 2 || !passable(state, n.x, n.y, false)) { p.path = null; }
+        else { tx = n.x; ty = n.y; }
+      } else if (p.path && p.pi >= p.path.length) p.path = null;
+      if (tx === null && !p.path) {
+        // wait safely: drift to a safe neighbor if current cell unsafe, else hold
+        const opts = safeNeighbor(state, c.x, c.y, false);
+        if (state.hazards[ci] !== 0 && opts.length) { tx = opts[0].x; ty = opts[0].y; }
+      }
+    }
+
+    if (tx === null && p.mode === 'wander') {
+      p.idleT -= DT;
+      if (p.idleT <= 0) {
+        const opts = safeNeighbor(state, c.x, c.y, true);
+        if (opts.length && state.rng.chance(0.75)) {
+          const pick = opts[state.rng.int(0, Math.min(opts.length, 2) - 1)];
+          tx = pick.x; ty = pick.y;
+        }
+        p.idleT = 0.6 + state.rng.next() * 1.4;
+      }
+    }
+
+    if (tx !== null) {
+      const dx = tx - p.x, dy = ty - p.y;
+      const d = Math.hypot(dx, dy);
+      const step = speed * DT;
+      if (d <= step) {
+        p.x = tx; p.y = ty;
+        if (p.path && p.pi < p.path.length && tx === p.path[p.pi].x && ty === p.path[p.pi].y) p.pi++;
+      } else {
+        p.x += dx / d * step; p.y += dy / d * step;
+      }
+      p.bob += DT * speed;
+    }
+    // flow sampling
+    if (state.t >= state.flowSampleT) { /* sampled globally */ }
+  }
+
+  function bfsTo(state, from, to) {
+    if (from.x === to.x && from.y === to.y) return [];
+    const prev = new Int16Array(W * H).fill(-1);
+    const seen = new Uint8Array(W * H);
+    const q = [idx(from.x, from.y)];
+    seen[idx(from.x, from.y)] = 1;
+    let qi = 0;
+    while (qi < q.length) {
+      const cur = q[qi++];
+      if (cur === idx(to.x, to.y)) {
+        const path = [];
+        let c2 = cur;
+        while (c2 !== -1 && c2 !== idx(from.x, from.y)) { path.unshift({ x: c2 % W, y: (c2 / W) | 0 }); c2 = prev[c2]; }
+        return path;
+      }
+      const cx = cur % W, cy = (cur / W) | 0;
+      for (const [dx, dy] of DIRS) {
+        const nx = cx + dx, ny = cy + dy, ni = idx(nx, ny);
+        if (seen[ni] || !passable(state, nx, ny, false)) continue;
+        if (state.hazards[ni] === 2) continue;
+        seen[ni] = 1; prev[ni] = cur; q.push(ni);
+      }
+    }
+    return null;
+  }
+
+  function simTick(state) {
+    if (state.over) return;
+    state.t += DT; state.tick++;
+    for (const run of state.hazardRuns) hazardTick(state, run);
+    // expire burned-out / receded hazard cells
+    for (let i = 0; i < W * H; i++) {
+      if (state.hazExp[i] > 0 && state.t >= state.hazExp[i]) {
+        state.hazExp[i] = 0;
+        if (state.hazards[i] === 2) state.hazards[i] = 0;
+      }
+    }
+    for (const p of state.peds) pedTick(state, p);
+    // flow sample once per sim second
+    if (state.t - state.flowSampleT >= 1) {
+      state.flowSampleT = state.t;
+      const active = state.peds.filter(p => p.alive && !p.saved);
+      if (active.length) {
+        const guided = active.filter(p => p.mode === 'guided').length;
+        state.flowAcc += guided / active.length; state.flowN++;
+      }
+    }
+    const remaining = state.peds.some(p => p.alive && !p.saved);
+    if (!remaining || state.t >= state.level.T_LIMIT) {
+      state.over = true;
+      state.result = computeResult(state);
+    }
+  }
+
+  function computeResult(state) {
+    const lev = state.level;
+    const n = lev.civilians;
+    const savedPct = state.saved / n;
+    const flowAvg = state.flowN ? state.flowAcc / state.flowN : 0;
+    const speedPts = state.saved === 0 ? 0 : Math.round(300 * clamp((lev.T_LIMIT - state.t) / (lev.T_LIMIT - lev.T_PAR), 0, 1));
+    const flowPts = Math.round(200 * clamp((flowAvg - 0.5) / 0.4, 0, 1));
+    const unspent = Math.max(0, lev.commandsMax - state.commandsUsed);
+    const unspentPts = (savedPct >= 0.9 && state.commandsUsed >= 1) ? 30 * unspent : 0;
+    let score = 50 * state.saved + speedPts + flowPts + unspentPts;
+    const maxScore = 50 * n + 300 + 200 + 30 * lev.commandsMax;
+    let stars = score >= 0.85 * maxScore ? 3 : score >= 0.65 * maxScore ? 2 : score >= 0.40 * maxScore ? 1 : 0;
+    if (state.commandsUsed === 0) { stars = Math.min(stars, 1); score = Math.min(score, Math.round(0.6 * maxScore)); }
+    const cleared = savedPct >= 0.6;
+    if (!cleared) stars = 0;
+    return { cleared, saved: state.saved, died: state.died, n, savedPct, t: state.t, lastSaveT: state.lastSaveT, score, maxScore, stars, speedPts, flowPts, unspentPts, flowAvg };
+  }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+  // run a full game with a command script (or none). commands: [{t, action:'beacon'|'gate', x, y}]
+  function runGame(level, hazards, commands) {
+    const state = initState(level, hazards);
+    const sorted = (commands || []).slice().sort((a, b) => a.t - b.t);
+    let ci = 0;
+    while (!state.over) {
+      while (ci < sorted.length && sorted[ci].t <= state.t) {
+        const c = sorted[ci++];
+        if (c.action === 'beacon' && state.beacons.length < level.beaconsMax && state.commandsUsed < level.commandsMax) {
+          if (level.grid[idx(c.x, c.y)] === ROAD) { state.beacons.push({ x: c.x, y: c.y }); state.commandsUsed++; }
+        } else if (c.action === 'gate' && state.commandsUsed < level.commandsMax) {
+          const g = state.gateAt[idx(c.x, c.y)];
+          if (g) { g.open = !g.open; state.commandsUsed++; }
+        }
+      }
+      simTick(state);
+      if (state.tick > 20000) { state.over = true; state.result = computeResult(state); }
+    }
+    return state;
+  }
+
+  // static BFS path on the plain grid (no hazards), for solver beacon placement
+  function staticPath(level, sx, sy, isTarget) {
+    const prev = new Int16Array(W * H).fill(-1);
+    const q = [idx(sx, sy)];
+    let qi = 0, found = -1;
+    while (qi < q.length) {
+      const cur = q[qi++];
+      const cx = cur % W, cy = (cur / W) | 0;
+      if (isTarget(cx, cy)) { found = cur; break; }
+      for (const [dx, dy] of DIRS) {
+        const nx = cx + dx, ny = cy + dy, ni = idx(nx, ny);
+        if (!inb(nx, ny) || prev[ni] !== -1) continue;
+        if (level.grid[ni] === BUILDING) continue;
+        prev[ni] = cur; q.push(ni);
+      }
+    }
+    if (found === -1) return null;
+    const path = [];
+    let c2 = found;
+    while (c2 !== -1 && c2 !== idx(sx, sy)) { path.unshift({ x: c2 % W, y: (c2 / W) | 0 }); c2 = prev[c2]; }
+    return path;
+  }
+
+  // solver command list: beacons on the exit-ward side of the densest clusters (+ optional gate closures near hazard seeds)
+  function solverCommands(level, hazards, useGates) {
+    const counts = {};
+    for (const s of level.clusters.spawns) counts[s.cluster] = (counts[s.cluster] || 0) + 1;
+    const order = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+    const cmds = [];
+    let used = 0;
+    for (const k of order) {
+      if (used >= level.beaconsMax || used >= level.commandsMax) break;
+      const c = level.clusters.centers[+k];
+      // beacon a couple of steps along the route from the cluster to the nearest exit
+      const path = staticPath(level, c.x, c.y, (x, y) => level.grid[idx(x, y)] === EXIT);
+      let spot = c;
+      if (path && path.length > 1) spot = path[Math.min(1, path.length - 1)];
+      if (level.grid[idx(spot.x, spot.y)] !== ROAD) spot = c;
+      cmds.push({ t: 0.2 + used * 0.4, action: 'beacon', x: spot.x, y: spot.y });
+      used++;
+    }
+    if (useGates) {
+      for (const hz of hazards) {
+        if (used >= level.commandsMax) break;
+        let best = null, bd = 1e9;
+        for (const g of level.gates) {
+          const d = Math.abs(g.x - hz.tx) + Math.abs(g.y - hz.ty);
+          if (d < bd) { bd = d; best = g; }
+        }
+        if (best && !cmds.some(c => c.action === 'gate' && c.x === best.x && c.y === best.y)) {
+          cmds.push({ t: Math.max(0.5, hz.warn0 - 1), action: 'gate', x: best.x, y: best.y });
+          used++;
+        }
+      }
+    }
+    return cmds;
+  }
+  function solve(level, hazards, useGates) {
+    return runGame(level, hazards, solverCommands(level, hazards, useGates)).result;
+  }
+
+  // Build a fully tuned level: search layout salts and hazard sets until the solver
+  // clears within the enforced T_LIMIT and zero-input fails. Salt + hazard seed are
+  // recorded so the runtime can rebuild the identical tuned level without searching.
+  function buildLevel(levelNum) {
+    for (let attempt = 0; attempt < 80; attempt++) {
+      const level = L.generate(levelNum, attempt);
+      const hz = L.scheduleHazards(levelNum, null, level.hazardSeedBase, level.clusters);
+      const probe = solve(level, hz, true);
+      if (!probe.cleared) continue;
+      const tRoute = Math.max(10, probe.lastSaveT || probe.t);
+      level.T_LIMIT = Math.min(120, Math.max(35, Math.ceil(tRoute * 1.4)));
+      const verify = solve(level, hz, true);
+      const zeroRes = runGame(level, hz, []).result;
+      if (verify.cleared && !zeroRes.cleared) {
+        level.hazardAttempt = attempt;
+        level.T_PAR = Math.round(level.T_LIMIT * 0.75);
+        level.hazards = hz;
+        level.solver = { cleared: verify.cleared, saved: verify.saved, t: verify.t, lastSaveT: verify.lastSaveT };
+        level.zero = { cleared: zeroRes.cleared, saved: zeroRes.saved };
+        return level;
+      }
+    }
+    throw new Error('no winnable configuration found for level ' + levelNum);
+  }
+
+  // Rebuild a tuned level from its recorded tuning entry (no search; used at runtime).
+  function buildTunedLevel(levelNum, tuning) {
+    const t = tuning[levelNum];
+    const level = L.generate(levelNum, t.salt);
+    level.T_LIMIT = t.T;
+    level.T_PAR = Math.round(t.T * 0.75);
+    level.hazards = L.scheduleHazards(levelNum, null, level.hazardSeedBase, level.clusters);
+    return level;
+  }
+
+  const api = { DT, initState, simTick, runGame, solve, solverCommands, buildLevel, buildTunedLevel, findPath, computeResult, passable };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.ExodusSim = api;
+})(typeof self !== 'undefined' ? self : this);
+
+// EXODUS - WebAudio: soothing ambient pad + action blips, with persisted mute.
+(function (root) {
+  let ctx = null, master = null, ambient = null;
+  let muted = false;
+  try { muted = localStorage.getItem('exodus.muted') === '1'; } catch (e) {}
+
+  function ensure() {
+    if (ctx) return true;
+    const AC = root.AudioContext || root.webkitAudioContext;
+    if (!AC) return false;
+    ctx = new AC();
+    master = ctx.createGain();
+    master.gain.value = muted ? 0 : 0.5;
+    master.connect(ctx.destination);
+    return true;
+  }
+  function resume() { if (ctx && ctx.state === 'suspended') ctx.resume(); }
+
+  function startAmbient() {
+    if (!ensure() || ambient) return;
+    resume();
+    const g = ctx.createGain(); g.gain.value = 0.05; g.connect(master);
+    const o1 = ctx.createOscillator(); o1.type = 'sine'; o1.frequency.value = 110;
+    const o2 = ctx.createOscillator(); o2.type = 'sine'; o2.frequency.value = 164.81;
+    const o3 = ctx.createOscillator(); o3.type = 'triangle'; o3.frequency.value = 220; 
+    const g3 = ctx.createGain(); g3.gain.value = 0.3;
+    const lfo = ctx.createOscillator(); lfo.frequency.value = 0.07;
+    const lg = ctx.createGain(); lg.gain.value = 0.025;
+    lfo.connect(lg); lg.connect(g.gain);
+    o1.connect(g); o2.connect(g); o3.connect(g3); g3.connect(g);
+    o1.start(); o2.start(); o3.start(); lfo.start();
+    ambient = { stop() { try { o1.stop(); o2.stop(); o3.stop(); lfo.stop(); } catch (e) {} g.disconnect(); } };
+  }
+
+  function blip(freq, dur, type, vol, slide) {
+    if (!ensure()) return;
+    resume();
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, ctx.currentTime);
+    if (slide) o.frequency.exponentialRampToValueAtTime(slide, ctx.currentTime + dur);
+    g.gain.setValueAtTime(vol || 0.2, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+    o.connect(g); g.connect(master);
+    o.start(); o.stop(ctx.currentTime + dur + 0.02);
+  }
+
+  const api = {
+    unlock() { if (ensure()) resume(); },
+    startAmbient,
+    beacon() { blip(660, 0.18, 'sine', 0.22, 990); },
+    gate() { blip(240, 0.09, 'square', 0.12); },
+    save() { blip(880, 0.12, 'sine', 0.16, 1320); },
+    death() { blip(160, 0.25, 'sawtooth', 0.12, 60); },
+    warn() { blip(440, 0.15, 'triangle', 0.14, 330); },
+    win() { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => blip(f, 0.22, 'sine', 0.2), i * 130)); },
+    lose() { [330, 262, 196].forEach((f, i) => setTimeout(() => blip(f, 0.3, 'triangle', 0.16), i * 180)); },
+    click() { blip(500, 0.05, 'square', 0.08); },
+    toggleMute() {
+      muted = !muted;
+      try { localStorage.setItem('exodus.muted', muted ? '1' : '0'); } catch (e) {}
+      if (master) master.gain.value = muted ? 0 : 0.5;
+      return muted;
+    },
+    isMuted() { return muted; },
+  };
+  root.ExodusAudio = api;
+})(typeof self !== 'undefined' ? self : this);
+
+// EXODUS - canvas renderer: extruded pseudo-3D city, colorful pedestrians, dot-matrix roads.
+(function (root) {
+  const L = root.ExodusLevels;
+  const { W, H, BUILDING, ROAD, EXIT } = L;
+
+  function hashCell(x, y, salt) {
+    let h = (x * 374761393 + y * 668265263 + salt * 974634) >>> 0;
+    h = (h ^ (h >> 13)) * 1274126177 >>> 0;
+    return ((h ^ (h >> 16)) >>> 0) / 4294967296;
+  }
+
+  const BUILDING_PALETTES = [
+    ['#3d5a80', '#293f5c', '#1d2e45'], // blue
+    ['#6d4c7d', '#4e3559', '#382640'], // purple
+    ['#b56548', '#8a4c37', '#633727'], // terracotta
+    ['#3f7d6b', '#2e5c4f', '#214239'], // teal
+    ['#8a7340', '#685631', '#4c3f24'], // ochre
+    ['#5a6b8c', '#435069', '#313a4e'], // slate
+  ];
+
+  function makeRenderer(canvas) {
+    const ctx = canvas.getContext('2d');
+    let s = 32, ox = 0, oy = 0, cw = 0, ch = 0;
+
+    function resize() {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      cw = canvas.clientWidth; ch = canvas.clientHeight;
+      canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      s = Math.floor(Math.min(cw / (W + 1.6), ch / (H + 2.8)));
+      ox = Math.round((cw - W * s) / 2);
+      oy = Math.round((ch - H * s) / 2 + s * 0.9);
+    }
+
+    const px = (x) => ox + x * s;
+    const py = (y) => oy + y * s;
+    function cellFromScreen(mx, my) {
+      const x = Math.round((mx - ox) / s), y = Math.round((my - oy) / s);
+      return (x >= 0 && y >= 0 && x < W && y < H) ? { x, y } : null;
+    }
+
+    function drawGround(state, tNow) {
+      const lvl = state.level;
+      const g = ctx.createLinearGradient(0, 0, 0, ch);
+      g.addColorStop(0, '#141a2e'); g.addColorStop(1, '#0c1020');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, cw, ch);
+      ctx.fillStyle = '#1a2138';
+      roundRect(px(0) - s * 0.5, py(0) - s * 1.35, W * s + s, H * s + s * 1.8, s * 0.25);
+      ctx.fill();
+
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const c = lvl.grid[L.idx(x, y)];
+        const X = px(x), Y = py(y);
+        if (c === BUILDING) continue;
+        if (c === EXIT) {
+          const ex = state.exitAt[L.idx(x, y)];
+          ctx.fillStyle = ex && ex.shut ? '#4a2020' : '#123d24';
+          ctx.fillRect(X - s / 2, Y - s / 2, s, s);
+          ctx.fillStyle = ex && ex.shut ? '#7a3030' : '#2fbf62';
+          const pulse = ex && ex.shut ? 0 : Math.sin(tNow * 3 + x) * s * 0.03;
+          ctx.fillRect(X - s * 0.32, Y - s * 0.32 - pulse, s * 0.64, s * 0.64 + pulse * 2);
+          ctx.fillStyle = ex && ex.shut ? '#a05050' : '#baffd9';
+          ctx.font = `bold ${Math.round(s * 0.34)}px system-ui`;
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(ex && ex.shut ? 'X' : 'OUT', X, Y);
+        } else {
+          ctx.fillStyle = '#232a44';
+          ctx.fillRect(X - s / 2, Y - s / 2, s, s);
+          ctx.fillStyle = '#3a4468';
+          const d = Math.max(2, s * 0.07);
+          ctx.fillRect(X - d / 2, Y - d / 2, d, d);
+        }
+      }
+
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const hz = state.hazards[L.idx(x, y)];
+        if (!hz) continue;
+        const X = px(x), Y = py(y);
+        if (hz === 1) {
+          const a = 0.35 + 0.3 * Math.abs(Math.sin(tNow * 6));
+          ctx.fillStyle = `rgba(255,180,40,${a})`;
+          ctx.fillRect(X - s / 2, Y - s / 2, s, s);
+          ctx.fillStyle = '#fff2cc';
+          ctx.font = `bold ${Math.round(s * 0.6)}px system-ui`;
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('!', X, Y);
+        }
+      }
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const i = L.idx(x, y);
+        if (state.hazards[i] !== 2) continue;
+        const X = px(x), Y = py(y);
+        const type = hazardTypeAt(state, x, y);
+        if (type === 'FIRE') {
+          const f = 0.55 + 0.25 * Math.sin(tNow * 11 + x * 3 + y * 5);
+          ctx.fillStyle = `rgba(255,${Math.round(90 + 60 * f)},30,${0.75 * f + 0.2})`;
+          ctx.fillRect(X - s / 2, Y - s / 2, s, s);
+          ctx.fillStyle = 'rgba(255,230,120,0.85)';
+          const fh = s * (0.3 + 0.15 * Math.sin(tNow * 13 + x * 7));
+          ctx.beginPath();
+          ctx.moveTo(X - s * 0.2, Y + s * 0.3);
+          ctx.quadraticCurveTo(X, Y - fh, X + s * 0.2, Y + s * 0.3);
+          ctx.fill();
+        } else if (type === 'FLOOD') {
+          const wv = Math.sin(tNow * 4 + x + y) * s * 0.05;
+          ctx.fillStyle = 'rgba(50,120,220,0.62)';
+          ctx.fillRect(X - s / 2, Y - s / 2 + wv, s, s);
+          ctx.fillStyle = 'rgba(150,200,255,0.5)';
+          ctx.fillRect(X - s * 0.3, Y - s * 0.1 + wv, s * 0.6, s * 0.08);
+        } else {
+          ctx.fillStyle = 'rgba(220,235,255,0.35)';
+          ctx.fillRect(X - s / 2, Y - s / 2, s, s);
+          ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+          ctx.lineWidth = Math.max(1.5, s * 0.06);
+          const off = (tNow * 3 + x * 0.7 + y * 1.3) % 1;
+          ctx.beginPath();
+          ctx.moveTo(X - s * 0.35 + off * s * 0.4, Y - s * 0.2);
+          ctx.quadraticCurveTo(X + off * s * 0.4, Y, X - s * 0.35 + off * s * 0.4, Y + s * 0.2);
+          ctx.stroke();
+        }
+      }
+    }
+
+    function hazardTypeAt(state, x, y) {
+      for (const run of state.hazardRuns) {
+        if (run.type === 'WIND') {
+          if (run.bandCells && run.bandCells.has(L.idx(x, y))) return 'WIND';
+        } else if (run.cells && run.cells.some(c => c.x === x && c.y === y)) return run.type;
+      }
+      return 'FIRE';
+    }
+
+    function drawActors(state, tNow) {
+      const lvl = state.level;
+      const items = [];
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        if (lvl.grid[L.idx(x, y)] === BUILDING) items.push({ kind: 'b', x, y, depth: y + 0.4 });
+      }
+      for (const g of state.gateAt) if (g) items.push({ kind: 'g', x: g.x, y: g.y, g, depth: g.y + 0.5 });
+      for (const b of state.beacons) items.push({ kind: 'c', x: b.x, y: b.y, b, depth: b.y + 0.2 });
+      for (const p of state.peds) if (p.alive && !p.saved) items.push({ kind: 'p', p, depth: p.y + 0.6 });
+      items.sort((a, b2) => a.depth - b2.depth);
+
+      for (const it of items) {
+        if (it.kind === 'b') drawBuilding(it.x, it.y, lvl.level);
+        else if (it.kind === 'g') drawGate(it.g);
+        else if (it.kind === 'c') drawBeacon(it.b, tNow);
+        else drawPerson(it.p, tNow, state);
+      }
+    }
+
+    function drawBuilding(x, y, salt) {
+      const X = px(x), Y = py(y);
+      const r = hashCell(x, y, salt);
+      const pal = BUILDING_PALETTES[Math.floor(r * BUILDING_PALETTES.length)];
+      const inset = s * 0.07;
+      const w2 = s - inset * 2;
+      const bh = s * (0.45 + r * 0.65);
+      const base = Y + s / 2 - inset;
+      ctx.fillStyle = pal[2];
+      ctx.fillRect(X - w2 / 2, base - bh - w2, w2, bh + w2);
+      ctx.fillStyle = pal[0];
+      ctx.fillRect(X - w2 / 2, base - bh - w2, w2 * 0.66, bh + w2);
+      ctx.fillStyle = shade(pal[0], 34);
+      ctx.fillRect(X - w2 / 2, base - bh - w2, w2, Math.max(2, s * 0.14));
+      ctx.fillStyle = 'rgba(255,240,180,0.55)';
+      const rows = Math.max(1, Math.floor((bh + w2 * 0.5) / (s * 0.3)));
+      for (let i = 0; i < rows; i++) {
+        const wy = base - bh - w2 + s * 0.18 + (i + 0.4) * ((bh + w2 - s * 0.3) / rows);
+        if (wy > base - s * 0.16) continue;
+        if (hashCell(x * 3 + i, y, salt) > 0.42) ctx.fillRect(X - w2 * 0.3, wy, s * 0.11, s * 0.09);
+        if (hashCell(x, y * 5 + i, salt) > 0.48) ctx.fillRect(X + w2 * 0.08, wy, s * 0.11, s * 0.09);
+      }
+    }
+
+    function drawGate(g) {
+      const X = px(g.x), Y = py(g.y);
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.beginPath(); ctx.ellipse(X, Y + s * 0.32, s * 0.4, s * 0.14, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = g.open ? '#c9a227' : '#c93a3a';
+      const hh = s * 0.5;
+      ctx.fillRect(X - s * 0.38, Y - hh, s * 0.12, hh + s * 0.3);
+      ctx.fillRect(X + s * 0.26, Y - hh, s * 0.12, hh + s * 0.3);
+      if (!g.open) {
+        ctx.fillStyle = '#e05555';
+        ctx.fillRect(X - s * 0.38, Y - s * 0.28, s * 0.76, s * 0.16);
+      } else {
+        ctx.fillStyle = '#ffe9a8';
+        ctx.font = `bold ${Math.round(s * 0.3)}px system-ui`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('G', X, Y - s * 0.3);
+      }
+    }
+
+    function drawBeacon(b, tNow) {
+      const X = px(b.x), Y = py(b.y);
+      const pulse = (tNow * 0.8) % 1;
+      ctx.strokeStyle = `rgba(80,230,255,${0.5 * (1 - pulse)})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(X, Y, s * (0.4 + pulse * 2.6), 0, 7); ctx.stroke();
+      ctx.strokeStyle = 'rgba(80,230,255,0.25)';
+      ctx.beginPath(); ctx.arc(X, Y, s * 3, 0, 7); ctx.stroke();
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.beginPath(); ctx.ellipse(X, Y + s * 0.3, s * 0.3, s * 0.1, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = '#37d5f2';
+      ctx.beginPath(); ctx.arc(X, Y - s * 0.2, s * 0.16, 0, 7); ctx.fill();
+      ctx.fillStyle = '#d8fbff';
+      ctx.beginPath(); ctx.arc(X, Y - s * 0.2, s * 0.07, 0, 7); ctx.fill();
+    }
+
+    function drawPerson(p, tNow, state) {
+      const X = px(p.x), Y = py(p.y);
+      const bobA = Math.abs(Math.sin(p.bob * 6)) * s * 0.05;
+      ctx.fillStyle = 'rgba(0,0,0,0.4)';
+      ctx.beginPath(); ctx.ellipse(X, Y + s * 0.3, s * 0.2, s * 0.08, 0, 0, 7); ctx.fill();
+      const hue = p.hue;
+      const guided = p.mode === 'guided';
+      ctx.fillStyle = `hsl(${hue},70%,${guided ? 62 : 50}%)`;
+      const bw = s * 0.3, bh = s * 0.42;
+      roundRect(X - bw / 2, Y - bh + s * 0.18 - bobA, bw, bh, bw * 0.45);
+      ctx.fill();
+      ctx.fillStyle = '#f2c89b';
+      ctx.beginPath(); ctx.arc(X, Y - bh - s * 0.02 - bobA, s * 0.13, 0, 7); ctx.fill();
+      if (guided) {
+        ctx.strokeStyle = 'rgba(120,255,170,0.6)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(X, Y + s * 0.18, s * 0.26, 0, 7); ctx.stroke();
+      }
+    }
+
+    function roundRect(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function shade(hex, amt) {
+      const n = parseInt(hex.slice(1), 16);
+      const r = Math.min(255, (n >> 16) + amt), g = Math.min(255, ((n >> 8) & 255) + amt), b = Math.min(255, (n & 255) + amt);
+      return `rgb(${r},${g},${b})`;
+    }
+
+    function draw(state, tNow) {
+      drawGround(state, tNow);
+      drawActors(state, tNow);
+    }
+
+    return { resize, draw, cellFromScreen };
+  }
+
+  root.ExodusRender = { makeRenderer };
+})(typeof self !== 'undefined' ? self : this);
+
+// EXODUS - ASCII scenes: approved "Blueprint 3D" title, lakeside-reel levels window, intro journey.
+// Title = exodus_title_v2_autumn / exodus_title_color_transition (approved Dec 1).
+// Levels = exodus_levels_v6f + his reel screen recording (video-bfbe2d81.mp4).
+(function (root) {
+  function h2(a, b) {
+    let x = (a * 374761393 + b * 668265263) >>> 0;
+    x = (x ^ (x >> 13)) * 1274126177 >>> 0;
+    return ((x ^ (x >> 16)) >>> 0) / 4294967296;
+  }
+
+  // Approved transition: BLUE (start) -> GREEN -> ORANGE -> SNOW -> loop. ~24s cycle.
+  const SEASONS = [
+    { name: 'BLUEPRINT', ctop: '#bcd4f5', cleft: '#7fa3dc', cright: '#4e6fa8', bg: '#0d1b33', grid: '#27395f', top: '#d4e6ff', mid: '#8fb4ea', dark: '#5577b8', accent: '#e0457b', text: '#cfe3ff',
+      sky: '#26355c', hor: '#1a2947', water: '#2c4f78', wspark: '#bcd8ff', leaf: '#4a72a8', vine: '#3a5c8a', grass: '#33517c', trunk: '#141d33', weather: 'rain' },
+    { name: 'SUMMER', ctop: '#dff5a8', cleft: '#8fd45a', cright: '#4f9a35', bg: '#113a15', grid: '#1f4d24', top: '#dcffb0', mid: '#8fdc4f', dark: '#3f8f2a', accent: '#ff9fd0', text: '#dcf5c9',
+      sky: '#a8d8b0', hor: '#4a7a52', water: '#2f8f8a', wspark: '#eafff2', leaf: '#5fae3f', vine: '#4c9434', grass: '#79c14a', trunk: '#3a2a1a', weather: 'spores' },
+    { name: 'AUTUMN', ctop: '#f4b184', cleft: '#d98a4a', cright: '#8f5a2a', bg: '#33210e', grid: '#4a3417', top: '#ffd9a8', mid: '#e8973f', dark: '#8f6a24', accent: '#d6457b', text: '#ffd9b0',
+      sky: '#c8a06a', hor: '#6a4a2a', water: '#3f7a72', wspark: '#ffe8c8', leaf: '#d4702a', vine: '#b85a20', grass: '#a8873a', trunk: '#2e2014', weather: 'leaves' },
+    { name: 'SNOW', ctop: '#ffffff', cleft: '#d4dff0', cright: '#9aabc6', bg: '#39404e', grid: '#4a5468', top: '#ffffff', mid: '#ccd8ec', dark: '#8b9cb8', accent: '#f5b8d0', text: '#eef3fc',
+      sky: '#c9d4e2', hor: '#5a6a80', water: '#3a4a66', wspark: '#ffffff', leaf: '', vine: '#4a4038', grass: '#e8eef6', trunk: '#241c16', weather: 'snow' },
+  ];
+
+  function lerpColor(c1, c2, f) {
+    const n1 = parseInt(c1.slice(1), 16), n2 = parseInt(c2.slice(1), 16);
+    const r = Math.round((n1 >> 16) * (1 - f) + (n2 >> 16) * f);
+    const g = Math.round(((n1 >> 8) & 255) * (1 - f) + ((n2 >> 8) & 255) * f);
+    const b = Math.round((n1 & 255) * (1 - f) + (n2 & 255) * f);
+    return 'rgb(' + r + ',' + g + ',' + b + ')';
+  }
+  function seasonAt(t) {
+    const cyc = (t % 24) / 24;
+    const si = Math.floor(cyc * 4) % 4, ni = (si + 1) % 4;
+    return { a: SEASONS[si], b: SEASONS[ni], f: (cyc * 4) % 1, name: SEASONS[si].name, idx: si };
+  }
+  function palAt(t) {
+    const s = seasonAt(t);
+    const P = { name: s.name, idx: s.idx };
+    for (const k of Object.keys(SEASONS[0])) {
+      if (k === 'name' || k === 'weather') continue;
+      const va = s.a[k], vb = s.b[k];
+      P[k] = (!va) ? (vb || '#000000') : (!vb) ? va : lerpColor(va, vb, s.f);
+    }
+    P.weather = s.a.weather;
+    P.f = s.f;
+    return P;
+  }
+
+  // ---------- title: approved image G "Blueprint 3D": chunky rotating 3D ASCII block city ----------
+  const LOGO_FONT = {
+    E: ['11111','10000','10000','11110','10000','10000','11111'],
+    X: ['10001','10001','01010','00100','01010','10001','10001'],
+    O: ['01110','10001','10001','10001','10001','10001','01110'],
+    D: ['11110','10001','10001','10001','10001','10001','11110'],
+    U: ['10001','10001','10001','10001','10001','10001','01110'],
+    S: ['01111','10000','10000','01110','00001','00001','11110'],
+  };
+  function mkBM(fn) { const g = []; for (let r = 0; r < 15; r++) { g[r] = []; for (let c = 0; c < 11; c++) g[r][c] = (r < 14 && c < 10) ? !!fn(r, c) : false; } return g; }
+  const LOGO_BM = {
+    E: mkBM((r, c) => c < 2 || r < 2 || (r >= 6 && r < 8 && c < 8) || r >= 12),
+    X: mkBM((r, c) => { const a = Math.round(r * 8 / 13); return (c >= a && c < a + 2) || (c >= 8 - a && c < 10 - a); }),
+    O: mkBM((r, c) => { const edge = c < 2 || c >= 8 || r < 2 || r >= 12; const corner = (r === 0 || r === 13) && (c === 0 || c === 9); return edge && !corner && !((r === 0 || r === 13) && (c === 1 || c === 8) && false); }),
+    D: mkBM((r, c) => c < 2 || r < 2 || r >= 12 ? c < 8 || (r > 1 && r < 12) : c >= 8),
+    U: mkBM((r, c) => (r < 12 && (c < 2 || c >= 8)) || (r >= 12 && c >= 1 && c < 9)),
+    S: mkBM((r, c) => (r < 2 && c >= 2) || (r >= 2 && r < 6 && c < 2) || (r >= 6 && r < 8) || (r >= 8 && r < 12 && c >= 8) || (r >= 12 && c < 8)),
+  };
+  function hexRgb(c) { if (c[0] === '#') return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]; return c.match(/\d+/g).slice(0, 3).map(Number); }
+  const GLYPHS = ['#', '%', '@', 'H', 'M', '&'];
+
+  function makeTitleScene(canvas) {
+    const ctx = canvas.getContext('2d');
+    let cw = 0, ch = 0;
+    function resize() {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      cw = canvas.clientWidth; ch = canvas.clientHeight;
+      canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.textBaseline = 'middle';
+    }
+    // city columns: diamond cluster (approved mock layout), heights seeded
+    const N = 7, MID = (N - 1) / 2;
+    const COLS = [];
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+      const d = Math.abs(i - MID) + Math.abs(j - MID);
+      if (d > 4) continue;
+      const hh = 2 + Math.floor(h2(i * 3 + 7, j * 5 + 11) * 7) - Math.floor(d / 2);
+      if (hh <= 0) continue;
+      COLS.push({ i, j, h: hh, acc: false, seed: Math.floor(h2(i, j) * 1e9) });
+    }
+    COLS.slice().sort((a, b) => b.h - a.h).slice(0, 2).forEach(c => { c.acc = true; });
+
+    function cell(x, y, w, hgt, color, glyph, gcol) {
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y, w, hgt);
+      if (glyph) {
+        ctx.fillStyle = gcol;
+        ctx.font = Math.round(w * 0.9) + 'px ui-monospace, Menlo, Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(glyph, x + w / 2, y + hgt / 2);
+      }
+    }
+
+    const CY_C = 92, CY_R = 76;
+    const cityCv = document.createElement('canvas');
+    cityCv.width = 1200; cityCv.height = Math.round(1200 * CY_R / CY_C);
+    const cityX = cityCv.getContext('2d');
+    const lowCv = document.createElement('canvas'); lowCv.width = CY_C; lowCv.height = CY_R;
+    const lowX = lowCv.getContext('2d', { willReadFrequently: true });
+    const HM = [];
+    const HN = 7, HMID = 3;
+    for (let i = 0; i < HN; i++) { HM[i] = []; for (let j = 0; j < HN; j++) {
+      const d = Math.abs(i - HMID) + Math.abs(j - HMID);
+      let hh = d > 4 ? 0 : Math.round(1 + (4 - d) * 0.5 + h2(i * 7 + 3, j * 11 + 5) * 3.5 - 0.8);
+      HM[i][j] = Math.max(0, hh);
+    } }
+    let accA = [HMID, HMID], accB = [HMID + 1, HMID - 2];
+    HM[HMID][HMID] += 3; HM[accB[0]][accB[1]] = Math.max(HM[accB[0]][accB[1]], 5);
+    let lastCity = -1;
+    function hex(c) { if (c[0] === '#') return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]; return c.match(/\d+/g).slice(0, 3).map(Number); }
+    function drawCity(t, P) {
+      const key = Math.floor(t * 9);
+      if (key === lastCity) return;
+      lastCity = key;
+      const ang = t * 0.2;
+      const ca = Math.cos(ang), sa = Math.sin(ang);
+      const k = 6.2, zh = 5.2, ox0 = CY_C / 2, oy0 = CY_R * 0.66;
+      lowX.clearRect(0, 0, CY_C, CY_R);
+      lowX.imageSmoothingEnabled = false;
+      const cols = [P.ctop, P.cleft, P.cright, P.accent];
+      const proj = (x, y, z) => {
+        const rx = x * ca - y * sa, ry = x * sa + y * ca;
+        return [ox0 + (rx - ry) * k, oy0 + (rx + ry) * k * 0.5 - z * zh, rx + ry];
+      };
+      const items = [];
+      for (let i = 0; i < HN; i++) for (let j = 0; j < HN; j++) {
+        const hh = HM[i][j]; if (hh <= 0) continue;
+        const x = i - HMID, y = j - HMID;
+        const rx = x * ca - y * sa, ry = x * sa + y * ca;
+        items.push({ x, y, hh, d: rx + ry, acc: (i === HMID && j === HMID) || (i === accB[0] && j === accB[1]) });
+      }
+      items.sort((p, q) => p.d - q.d);
+      const poly = (pts, col) => { lowX.fillStyle = col; lowX.beginPath(); pts.forEach((p, n) => n ? lowX.lineTo(p[0], p[1]) : lowX.moveTo(p[0], p[1])); lowX.closePath(); lowX.fill(); };
+      for (const it of items) {
+        const x0 = it.x - 0.5, x1 = it.x + 0.5, y0 = it.y - 0.5, y1 = it.y + 0.5, H = it.hh;
+        const v = (x, y, z) => proj(x, y, z);
+        const A = v(x0, y0, 0), B = v(x1, y0, 0), C = v(x1, y1, 0), D = v(x0, y1, 0);
+        const At = v(x0, y0, H), Bt = v(x1, y0, H), Ct = v(x1, y1, H), Dt = v(x0, y1, H);
+        // side faces: draw those whose bottom edge lower on screen (front-facing)
+        const faces = [[D, C, Ct, Dt], [C, B, Bt, Ct], [B, A, At, Bt], [A, D, Dt, At]];
+        faces.forEach(f => { const mid = (f[0][1] + f[1][1]) / 2; f.m = mid; });
+        faces.sort((p, q) => p.m - q.m);
+        const front = faces.slice(2);
+        const left = front[0][0][0] < front[1][0][0] ? front[0] : front[1];
+        const right = left === front[0] ? front[1] : front[0];
+        poly(left, it.acc ? P.accent : cols[1]);
+        poly(right, it.acc ? P.accent : cols[2]);
+        poly([At, Bt, Ct, Dt], it.acc ? P.accent : cols[0]);
+      }
+      const img = lowX.getImageData(0, 0, CY_C, CY_R).data;
+      cityX.clearRect(0, 0, cityCv.width, cityCv.height);
+      const cs = cityCv.width / CY_C;
+      cityX.font = Math.round(cs * 1.15) + 'px ui-monospace, Menlo, Consolas, monospace';
+      cityX.textAlign = 'center'; cityX.textBaseline = 'middle';
+      const pal = [cols[0], cols[1], cols[2], cols[3]].map(hex);
+      const gl = ['#', '%', '@', '#'];
+      for (let r = 0; r < CY_R; r++) for (let c = 0; c < CY_C; c++) {
+        const o = (r * CY_C + c) * 4;
+        if (img[o + 3] < 110) continue;
+        let bi = 0, bd = 1e9;
+        for (let q = 0; q < 4; q++) { const d = (img[o] - pal[q][0]) ** 2 + (img[o + 1] - pal[q][1]) ** 2 + (img[o + 2] - pal[q][2]) ** 2; if (d < bd) { bd = d; bi = q; } }
+        const base = pal[bi];
+        const sh = 0.9 + 0.1 * h2(c * 3 + 1, r * 5 + 2);
+        cityX.fillStyle = 'rgb(' + base[0] + ',' + base[1] + ',' + base[2] + ')';
+        cityX.fillRect(c * cs, r * cs, cs + 0.6, cs + 0.6);
+        if (h2(c * 7 + 1, r * 13 + 3) > 0.82) { cityX.fillStyle = 'rgba(255,255,255,0.28)'; cityX.fillText('\u2591', c * cs + cs / 2, r * cs + cs / 2); }
+      }
+    }
+
+    function draw(t, progress) {
+      const P = palAt(t);
+      ctx.fillStyle = P.bg;
+      ctx.fillRect(0, 0, cw, ch);
+      // blueprint grid of crosses
+      ctx.fillStyle = P.grid;
+      ctx.font = Math.max(8, Math.round(ch * 0.022)) + 'px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      const gstep = Math.max(26, Math.round(cw / 26));
+      for (let gx = gstep / 2; gx < cw; gx += gstep)
+        for (let gy = gstep / 2; gy < ch; gy += gstep)
+          ctx.fillText('+', gx, gy);
+
+      // --- EXODUS block logo (top-left): thin 2-cell strokes, vertical gradient, dotted shadow ---
+      const ls = Math.max(3, cw * 0.0070);
+      const lx = cw * 0.035, ly = ch * 0.05;
+      const lsy = ls * 0.95;
+      let cx0 = lx;
+      const topC = hexRgb(P.top), botC = hexRgb(P.mid);
+      for (const L of 'EXODUS') {
+        const gl = LOGO_BM[L];
+        for (let r = 0; r < 14; r++) for (let c = 0; c < 10; c++) {
+          if (!gl[r][c]) continue;
+          if (!gl[r + 1] || !gl[r + 1][c + 1]) { // dotted shadow
+            for (let sx = 1; sx <= 2; sx++) if (((c + r + sx) & 1) === 0 && !(gl[r + sx] && gl[r + sx][c + sx])) {
+              ctx.fillStyle = 'rgba(' + botC[0] + ',' + botC[1] + ',' + botC[2] + ',0.28)';
+              ctx.fillRect(cx0 + (c + sx) * ls, ly + (r + sx) * lsy, ls * 0.8, lsy * 0.8);
+            }
+          }
+        }
+        for (let r = 0; r < 14; r++) for (let c = 0; c < 10; c++) {
+          if (!gl[r][c]) continue;
+          const f = r / 13;
+          ctx.fillStyle = 'rgb(' + Math.round(topC[0] + (botC[0] - topC[0]) * f) + ',' + Math.round(topC[1] + (botC[1] - topC[1]) * f) + ',' + Math.round(topC[2] + (botC[2] - topC[2]) * f) + ')';
+          ctx.fillRect(cx0 + c * ls, ly + r * lsy, ls * 0.92, lsy * 0.96);
+        }
+        cx0 += 12.5 * ls;
+      }
+      // tagline
+      ctx.textAlign = 'left';
+      ctx.fillStyle = P.text;
+      ctx.globalAlpha = 0.85;
+      ctx.font = Math.max(8, Math.round(ch * 0.026)) + 'px ui-monospace, monospace';
+      ctx.fillText('PLAN THE FLOW / SAVE THE CITY', lx, ly + 14 * lsy + ch * 0.045);
+      ctx.globalAlpha = 1;
+
+      // --- solid isometric ASCII city (right side), rotating ---
+      drawCity(t, P);
+      {
+        const cs = ch * 0.80 / CY_R;
+        ctx.drawImage(cityCv, 0, 0, cityCv.width, cityCv.height, cw * 0.74 - CY_C * cs / 2, ch * 0.10, CY_C * cs, CY_R * cs);
+      }
+      // annotations
+      ctx.fillStyle = P.text;
+      ctx.globalAlpha = 0.75;
+      ctx.font = Math.max(8, Math.round(ch * 0.024)) + 'px ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('GATE 01  -->', cw * 0.50, ch * 0.50);
+      ctx.textAlign = 'right';
+      ctx.fillText('<--  WATER +1/s', cw * 0.975, ch * 0.78);
+      ctx.globalAlpha = 1;
+
+      // --- badges: 50 LEVELS (top-right), hazard boxes (bottom-right) ---
+      ctx.textAlign = 'center';
+      const bf = Math.max(8, Math.round(ch * 0.026));
+      ctx.font = bf + 'px ui-monospace, monospace';
+      function badge(x, y, w, hgt, lines) {
+        ctx.strokeStyle = P.text;
+        ctx.setLineDash([3, 3]);
+        ctx.globalAlpha = 0.9;
+        ctx.strokeRect(x - w / 2, y - hgt / 2, w, hgt);
+        ctx.setLineDash([]);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = P.text;
+        lines.forEach((ln, i) => ctx.fillText(ln, x, y + (i - (lines.length - 1) / 2) * bf * 1.25));
+      }
+      badge(cw * 0.91, ch * 0.135, cw * 0.115, ch * 0.055, ['* 50 LEVELS *']);
+      const hz = [['~~~', 'FLOOD'], ['^^^', 'FIRE'], ['-->', 'WIND']];
+      hz.forEach((hzd, i) => {
+        badge(cw * (0.76 + i * 0.085), ch * 0.90, cw * 0.075, ch * 0.115, [hzd[0], hzd[1]]);
+      });
+
+      // BEST + footer (left)
+      ctx.textAlign = 'left';
+      let stars = 0, pts = 0;
+      if (progress && progress.best) {
+        for (const k of Object.keys(progress.best)) {
+          stars += progress.best[k].stars || 0;
+          pts = Math.max(pts, progress.best[k].score || 0);
+        }
+      }
+      ctx.font = bf + 'px ui-monospace, monospace';
+      ctx.fillStyle = P.text;
+      ctx.globalAlpha = 0.9;
+      ctx.fillText('BEST   * ' + stars + '   -   ' + pts.toLocaleString('en-US') + ' pts', cw * 0.05, ch * 0.80);
+      ctx.globalAlpha = 0.6;
+      ctx.fillText('EXODUS  v1.0   -   50 LEVELS   -   AUTO SEASONS', cw * 0.05, ch * 0.945);
+      ctx.globalAlpha = 1;
+      return P;
+    }
+    return { resize, draw };
+  }
+
+  // ---------- intro journey: walk through forest, village, lake, to the city gates ----------
+  const INTRO_PHASES = [
+    { name: 'forest', caption: 'For years, the valley was quiet.' },
+    { name: 'village', caption: 'People came. A town became a city.' },
+    { name: 'lake', caption: 'Nobody thought the water, the fire and the wind would turn.' },
+    { name: 'gates', caption: 'Tonight they did. Get everyone out.' },
+  ];
+  const INTRO_DUR = 34; // seconds
+  function makeIntroScene(canvas) {
+    const ctx = canvas.getContext('2d');
+    let fs = 14, gw = 8, cols = 60, rows = 24, cw = 0, ch = 0;
+    function resize() {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      cw = canvas.clientWidth; ch = canvas.clientHeight;
+      canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      fs = Math.max(10, Math.floor(Math.min(cw / 66, ch / 30)));
+      gw = fs * 0.62;
+      cols = Math.ceil(cw / gw) + 2;
+      rows = Math.ceil(ch / fs);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    }
+    function put(c, r, ch3, col, bold) {
+      ctx.fillStyle = col;
+      ctx.font = (bold ? 'bold ' : '') + fs + 'px ui-monospace, Menlo, Consolas, monospace';
+      ctx.fillText(ch3, c * gw, r * fs);
+    }
+    function draw(t) {
+      const tCl = Math.min(t, INTRO_DUR);
+      const phaseF = tCl / INTRO_DUR * INTRO_PHASES.length;
+      const pi = Math.min(INTRO_PHASES.length - 1, Math.floor(phaseF));
+      const ph = INTRO_PHASES[pi].name;
+      const s = seasonAt(t * 0.4);
+      ctx.fillStyle = lerpColor(s.a.sky, s.b.sky, s.f);
+      ctx.fillRect(0, 0, cw, ch);
+      const accent = lerpColor(s.a.accent, s.b.accent, s.f);
+      const horizon = Math.floor(rows * 0.55);
+      const scroll = t * 2.2; // world scrolls left
+      // scenery by phase
+      for (let c = -2; c < cols + 2; c++) {
+        const wc = Math.floor(c + scroll);
+        if (ph === 'forest') {
+          if (h2(wc, 1) > 0.45) {
+            const th = 2 + Math.floor(h2(wc, 2) * 3);
+            for (let k = 0; k < th; k++) put(c, horizon - 1 - k, k === th - 1 ? 'Y' : '#', '#3f7d5a');
+            put(c, horizon, '|', '#2e5c43');
+          }
+        } else if (ph === 'village') {
+          if (wc % 6 === 0) {
+            put(c, horizon - 2, '/', '#b56548'); put(c + 1, horizon - 2, '^', '#b56548'); put(c + 2, horizon - 2, '\\', '#b56548');
+            put(c, horizon - 1, '|', '#8a4c37'); put(c + 1, horizon - 1, 'o', '#ffe9a8'); put(c + 2, horizon - 1, '|', '#8a4c37');
+            put(c, horizon, '|', '#633727'); put(c + 1, horizon, '_', '#633727'); put(c + 2, horizon, '|', '#633727');
+          }
+        } else if (ph === 'lake') {
+          if (h2(wc, 5) > 0.6) put(c, horizon - 1, 'Y', '#3f7d5a');
+        } else {
+          // city gates: tall towers approaching
+          if (wc % 5 === 0) {
+            const th = 4 + Math.floor(h2(wc, 9) * 4);
+            for (let k = 0; k < th; k++) put(c, horizon - 1 - k, k === th - 1 ? '=' : '#', k === th - 1 ? accent : '#7d9bd0', k === th - 1);
+          }
+        }
+        // road
+        put(c, horizon + 1, '.', '#2c3a63');
+        if (ph === 'lake') { put(c, horizon - 0, '~', '#2f6fd0'); }
+        // ground
+        put(c, horizon + 2, '_', '#22305a');
+      }
+      if (ph === 'lake') {
+        const fishT = (t % 3) / 3;
+        if (fishT < 0.5) put((cols * 0.6), horizon - 1 - Math.sin(fishT * 2 * Math.PI) * 2, '><>', '#ffd166', true);
+      }
+      // the walker (center, bobbing)
+      const wx = Math.floor(cols * 0.4);
+      const bob = Math.abs(Math.sin(t * 6)) * 0.3;
+      put(wx, horizon - 1 - bob, 'o', '#f2c89b', true);
+      put(wx, horizon - bob, 'Y', '#ffd166', true);
+      put(wx, horizon + 0.4 - bob, Math.floor(t * 6) % 2 ? '/\\' : '|', '#e8ecf8');
+      // caption
+      ctx.fillStyle = 'rgba(232,236,248,0.92)';
+      ctx.font = 'bold ' + Math.round(fs * 1.1) + 'px ui-monospace, Menlo, Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(INTRO_PHASES[pi].caption, cw / 2, ch * 0.16);
+      // progress dots
+      let dots = '';
+      for (let i = 0; i < INTRO_PHASES.length; i++) dots += i === pi ? ' (*) ' : ' ( ) ';
+      ctx.fillStyle = 'rgba(232,236,248,0.5)';
+      ctx.font = fs + 'px ui-monospace, monospace';
+      ctx.fillText(dots, cw / 2, ch * 0.24);
+      return { done: t >= INTRO_DUR, phase: pi };
+    }
+    return { resize, draw, DUR: INTRO_DUR };
+  }
+
+  // ---------- levels: approved lakeside reel scene (his screen recording) + swipe circles ----------
+  const LV_COLS = 96, LV_ROWS = 113, LV_W = 672, LV_H = 791;
+
+  function makeLevelsScene(canvas) {
+    const ctx = canvas.getContext('2d');
+    let cw = 0, ch = 0;
+    const osc = document.createElement('canvas');
+    osc.width = LV_W; osc.height = LV_H;
+    const ox = osc.getContext('2d');
+    ox.textAlign = 'center'; ox.textBaseline = 'middle';
+    const gx = LV_W / LV_COLS, gy = LV_H / LV_ROWS;
+    function resize() {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      cw = canvas.clientWidth; ch = canvas.clientHeight;
+      canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.textBaseline = 'middle';
+    }
+    function oc(c, r, ch2, col, al) {
+      if (c < 0 || c >= LV_COLS || r < 0 || r >= LV_ROWS) return;
+      ox.globalAlpha = al == null ? 1 : al;
+      ox.fillStyle = col;
+      ox.fillText(ch2, c * gx + gx / 2, r * gy + gy / 2);
+      ox.globalAlpha = 1;
+    }
+
+    // ASCII conversion of his recording: frames baked as a tiny colour strip, glyph picked by luminance
+    let px8 = null, stripImg = null, lastKey = -1;
+    if (typeof window !== 'undefined' && window.EXO_STRIP) {
+      stripImg = new Image();
+      stripImg.onload = () => {
+        const c = document.createElement('canvas');
+        c.width = stripImg.width; c.height = stripImg.height;
+        const g = c.getContext('2d'); g.drawImage(stripImg, 0, 0);
+        px8 = g.getImageData(0, 0, c.width, c.height).data;
+      };
+      stripImg.src = window.EXO_STRIP;
+    }
+    const RAMP = ' .,:;-~=+*xo#%@';
+    function renderScene(t, P) {
+      if (!px8) { ox.fillStyle = P.sky; ox.fillRect(0, 0, LV_W, LV_H); return; }
+      const N = window.EXO_STRIP_N, W = window.EXO_STRIP_W, H = window.EXO_STRIP_H, FPS = window.EXO_STRIP_FPS;
+      const ft = (((t * FPS) % N) + N) % N;
+      const key = Math.floor(ft * 4);
+      if (key === lastKey) return;
+      lastKey = key;
+      const i0 = Math.floor(ft) % N, i1 = (i0 + 1) % N, f = ft - Math.floor(ft);
+      ox.fillStyle = '#000'; ox.fillRect(0, 0, LV_W, LV_H);
+      ox.font = Math.round(gy * 1.25) + 'px ui-monospace, Menlo, Consolas, monospace';
+      for (let r = 0; r < H; r++) {
+        for (let c = 0; c < W; c++) {
+          const o0 = ((i0 * H + r) * W + c) * 4, o1 = ((i1 * H + r) * W + c) * 4;
+          const R = px8[o0] + (px8[o1] - px8[o0]) * f;
+          const G = px8[o0 + 1] + (px8[o1 + 1] - px8[o0 + 1]) * f;
+          const B = px8[o0 + 2] + (px8[o1 + 2] - px8[o0 + 2]) * f;
+          const lum = (0.3 * R + 0.59 * G + 0.11 * B) / 255;
+          ox.fillStyle = 'rgb(' + (R * 0.8 | 0) + ',' + (G * 0.8 | 0) + ',' + (B * 0.8 | 0) + ')';
+          ox.fillRect(c * gx, r * gy, gx + 0.5, gy + 0.5);
+          const k = Math.min(RAMP.length - 1, Math.floor(Math.pow(lum, 0.5) * RAMP.length));
+          if (k > 0) {
+            ox.fillStyle = 'rgb(' + Math.min(255, R * 1.9 + 45 | 0) + ',' + Math.min(255, G * 1.9 + 45 | 0) + ',' + Math.min(255, B * 1.9 + 45 | 0) + ')';
+            ox.fillText(RAMP[k], c * gx + gx / 2, r * gy + gy / 2);
+          }
+        }
+      }
+    }
+
+    function circleTheme(n, ui) {
+      if (ui && ui.themeOf) return ui.themeOf(n);
+      const types = [
+        { name: 'FIRE', ch: '*', color: '#ff9a3c' },
+        { name: 'FLOOD', ch: '~', color: '#4fa8ff' },
+        { name: 'WIND', ch: '>', color: '#7fe6d8' },
+      ];
+      return types[n % 3];
+    }
+
+    function draw(t, progress, ui) {
+      const P = palAt(t);
+      renderScene(t, P);
+      // page bg matches scene sky
+      ctx.fillStyle = P.sky;
+      ctx.fillRect(0, 0, cw, ch);
+      // panel geometry
+      const CROP_Y = 0, CROP_H = LV_H;
+      const ph = ch * 0.86, pw = ph * 0.85;
+      const px = (cw - pw) / 2, py = ch * 0.09;
+      // blurred scene fill on the sides (his approved v6f look)
+      try { ctx.filter = 'blur(10px)'; } catch (e) {}
+      ctx.globalAlpha = 0.55;
+      ctx.drawImage(osc, 0, CROP_Y, LV_W, CROP_H, -pw * 0.4, -ch * 0.1, px + pw * 0.42, ch * 1.2);
+      ctx.drawImage(osc, 0, CROP_Y, LV_W, CROP_H, px + pw * 0.98, -ch * 0.1, cw - px - pw * 0.98 + pw * 0.4, ch * 1.2);
+      ctx.globalAlpha = 1;
+      try { ctx.filter = 'none'; } catch (e) {}
+      ctx.fillStyle = 'rgba(8,12,10,0.45)';
+      ctx.fillRect(0, 0, px, ch); ctx.fillRect(px + pw, 0, cw - px - pw, ch);
+      // panel
+      ctx.drawImage(osc, 0, CROP_Y, LV_W, CROP_H, px, py, pw, ph);
+
+      // level circles on the grass: prev | CURRENT | next
+      const sel = (ui && ui.sel) || 1;
+      const hits = [];
+      const cy2 = py + ph * 0.72;
+      const slots = [
+        { n: sel - 1, f: 0.26, rr: ph * 0.062, main: false },
+        { n: sel, f: 0.50, rr: ph * 0.100, main: true },
+        { n: sel + 1, f: 0.74, rr: ph * 0.062, main: false },
+      ];
+      for (const sl of slots) {
+        if (sl.n < 1 || sl.n > 50) continue;
+        const cx2 = px + pw * sl.f;
+        const locked = sl.n > (progress.unlocked || 1);
+        const th = circleTheme(sl.n, ui);
+        // dark disc
+        ctx.fillStyle = 'rgba(10,16,14,0.78)';
+        ctx.beginPath(); ctx.arc(cx2, cy2, sl.rr, 0, 7); ctx.fill();
+        // dot ring
+        const ringN = sl.main ? 26 : 18;
+        ctx.font = Math.round(sl.rr * 0.32) + 'px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        for (let k = 0; k < ringN; k++) {
+          const an = (k / ringN) * Math.PI * 2 + t * 0.15;
+          ctx.fillStyle = locked ? 'rgba(150,160,170,0.55)' : th.color;
+          ctx.fillText('o', cx2 + Math.cos(an) * sl.rr, cy2 + Math.sin(an) * sl.rr);
+        }
+        // interior theme pattern (3x3 glyphs)
+        if (!locked) {
+          ctx.font = Math.round(sl.rr * 0.42) + 'px ui-monospace, monospace';
+          ctx.fillStyle = th.color;
+          ctx.globalAlpha = sl.main ? 0.95 : 0.55;
+          for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+            if (h2(sl.n * 31 + dr * 7, dc * 13 + Math.floor(t * (sl.main ? 2 : 0.5))) > 0.35)
+              ctx.fillText(th.ch, cx2 + dc * sl.rr * 0.42, cy2 + dr * sl.rr * 0.42);
+          }
+          ctx.globalAlpha = 1;
+        } else {
+          ctx.font = Math.round(sl.rr * 0.4) + 'px ui-monospace, monospace';
+          ctx.fillStyle = 'rgba(170,180,190,0.6)';
+          ctx.fillText('x', cx2, cy2);
+        }
+        // label
+        ctx.font = Math.max(8, Math.round(ch * 0.024)) + 'px ui-monospace, monospace';
+        ctx.fillStyle = locked ? 'rgba(190,200,210,0.75)' : P.text;
+        const lab = locked ? 'LEVEL ' + sl.n + ' - LOCKED' : 'LEVEL ' + sl.n + (sl.main ? ' - ' + th.name : '');
+        ctx.fillText(lab, cx2, cy2 + sl.rr + ch * 0.035);
+        const best = progress.best && progress.best[sl.n];
+        if (best && best.stars) {
+          ctx.fillStyle = '#ffd166';
+          ctx.fillText('*'.repeat(best.stars), cx2, cy2 + sl.rr + ch * 0.075);
+        }
+        if (sl.main) {
+          ctx.strokeStyle = P.text;
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath(); ctx.arc(cx2, cy2, sl.rr + 4, 0, 7); ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        hits.push({ x: cx2, y: cy2, rad: sl.rr + 8, n: sl.n, locked });
+      }
+      // swipe arrows at screen edges
+      const arF = Math.max(12, Math.round(ch * 0.05));
+      ctx.font = arF + 'px ui-monospace, monospace';
+      ctx.fillStyle = P.text;
+      ctx.globalAlpha = 0.6;
+      ctx.textAlign = 'center';
+      if (sel > 1) ctx.fillText('<', cw * 0.04, cy2);
+      if (sel < 50) ctx.fillText('>', cw * 0.96, cy2);
+      ctx.globalAlpha = 1;
+      const arrows = {
+        left: sel > 1 ? { x: cw * 0.04, y: cy2, rad: arF } : null,
+        right: sel < 50 ? { x: cw * 0.96, y: cy2, rad: arF } : null,
+      };
+      return { hits, arrows, P };
+    }
+    return { resize, draw };
+  }
+
+  root.ExodusScenes = { makeTitleScene, makeIntroScene, makeLevelsScene, seasonAt, lerpColor, palAt };
+})(typeof self !== 'undefined' ? self : this);
+
+// EXODUS - game shell: ASCII title/levels scenes, game screen, HUD, input, tutorial, progress.
+(function (root) {
+  const S = root.ExodusSim, L = root.ExodusLevels, T = root.ExodusTuning;
+  const A = root.ExodusAudio;
+
+  const $ = (id) => document.getElementById(id);
+  const canvas = $('cv');
+  const renderer = root.ExodusRender.makeRenderer(canvas);
+  const titleScene = root.ExodusScenes.makeTitleScene($('title-cv'));
+  const levelsScene = root.ExodusScenes.makeLevelsScene($('levels-cv'));
+  const introScene = root.ExodusScenes.makeIntroScene($('intro-cv'));
+
+  // ---- progress storage ----
+  const PKEY = 'exodus.progress.v1';
+  let progress = { unlocked: 1, best: {} };
+  try { const p = JSON.parse(localStorage.getItem(PKEY)); if (p && p.unlocked) progress = p; } catch (e) {}
+  function saveProgress() { try { localStorage.setItem(PKEY, JSON.stringify(progress)); } catch (e) {} }
+
+  // ---- state ----
+  let screen = 'title'; // title | levels | intro | game
+  let state = null, levelNum = 1;
+  let speed = 1, paused = false, acc = 0, lastTs = 0;
+  let tutorialStep = -1, tutorialReturn = null;
+  let levelHits = [];
+  let levelArrows = { left: null, right: null };
+  let levelsSel = 1;
+  let lvPointer = null;
+  let introT0 = 0;
+  let titleWarp = 0;
+
+  // ---- screen management ----
+  function show(id) {
+    for (const el of document.querySelectorAll('.screen')) el.classList.toggle('on', el.id === id);
+    $('hud').classList.toggle('on', id === 'scr-game');
+  }
+  function toTitle() { screen = 'title'; show('scr-title'); }
+  function startIntro() {
+    screen = 'intro';
+    introT0 = 0;
+    show('scr-intro');
+    A.unlock(); A.startAmbient();
+  }
+  function finishIntro() {
+    if (screen !== 'intro') return;
+    startLevel(progress.unlocked);
+  }
+  function toLevels() {
+    levelsSel = Math.max(1, Math.min(50, progress.unlocked));
+    screen = 'levels';
+    show('scr-levels');
+    updateLevelsUI();
+  }
+  function updateLevelsUI() {
+    $('levels-heading').textContent = 'LEVEL ' + levelsSel + ' / 50';
+    const locked = levelsSel > progress.unlocked;
+    $('btn-lv-play').textContent = locked ? 'LOCKED' : 'PLAY LEVEL ' + levelsSel;
+    $('btn-lv-play').classList.toggle('locked', locked);
+  }
+  function themeOf(n) {
+    const types = [
+      { name: 'FIRE', ch: '*', color: '#ff9a3c' },
+      { name: 'FLOOD', ch: '~', color: '#4fa8ff' },
+      { name: 'WIND', ch: '>', color: '#7fe6d8' },
+    ];
+    return types[n % 3];
+  }
+  function setSeasonUI(P) {
+    for (const id of ['scr-title', 'scr-levels']) {
+      const el = $(id);
+      el.style.setProperty('--tc', P.text);
+      el.style.setProperty('--tb', P.dark);
+      el.style.setProperty('--tp', P.accent);
+    }
+  }
+
+  function startLevel(n) {
+    levelNum = n;
+    const level = S.buildTunedLevel(n, T);
+    state = S.initState(level, level.hazards);
+    speed = 1; paused = false; acc = 0;
+    $('btn-speed').textContent = '1x';
+    screen = 'game';
+    show('scr-game');
+    renderer.resize();
+    updateHud();
+    $('result').classList.remove('on');
+    $('pause-menu').classList.remove('on');
+    A.unlock(); A.startAmbient();
+    let seen = false;
+    try { seen = localStorage.getItem('exodus.tutorial.seen') === '1'; } catch (e) {}
+    if (!seen) { tutorialStep = 0; tutorialReturn = null; showTutorial(); } else tutorialStep = -1;
+  }
+
+  // ---- tutorial ----
+  const TUT = [
+    { t: 'Your people are trapped', b: 'They wander the streets but do NOT know the way out. Without you, nobody survives.' },
+    { t: 'Drop beacons', b: 'Tap any street to place a BEACON. People near it learn the route to an exit and walk there. Beacons are limited!' },
+    { t: 'Mind the hazards', b: 'A flashing ! warns of danger 3 seconds before it turns deadly. Tap a yellow GATE to close or open it. Save at least 60% to clear the level.' },
+  ];
+  function showTutorial() {
+    const s = TUT[tutorialStep];
+    $('tut-title').textContent = s.t;
+    $('tut-body').textContent = s.b;
+    $('tut-count').textContent = (tutorialStep + 1) + ' / ' + TUT.length;
+    $('tutorial').classList.add('on');
+  }
+  $('tut-next').addEventListener('click', () => {
+    A.click();
+    tutorialStep++;
+    if (tutorialStep >= TUT.length) {
+      $('tutorial').classList.remove('on');
+      tutorialStep = -1;
+      try { localStorage.setItem('exodus.tutorial.seen', '1'); } catch (e) {}
+      if (tutorialReturn === 'title') toTitle();
+      tutorialReturn = null;
+    } else showTutorial();
+  });
+
+  // ---- input: game canvas ----
+  canvas.addEventListener('pointerdown', (e) => {
+    if (screen !== 'game' || paused || !state || state.over || tutorialStep >= 0) return;
+    A.unlock();
+    const rect = canvas.getBoundingClientRect();
+    const cell = renderer.cellFromScreen(e.clientX - rect.left, e.clientY - rect.top);
+    if (!cell) return;
+    const lvl = state.level;
+    const gi = L.idx(cell.x, cell.y);
+    const gate = state.gateAt[gi];
+    if (gate) {
+      if (state.commandsUsed >= lvl.commandsMax) return flash($('hud-cmd'));
+      gate.open = !gate.open; state.commandsUsed++;
+      A.gate(); updateHud();
+      return;
+    }
+    if (lvl.grid[gi] === L.ROAD) {
+      if (state.beacons.length >= lvl.beaconsMax) return flash($('hud-beacon'));
+      if (state.commandsUsed >= lvl.commandsMax) return flash($('hud-cmd'));
+      state.beacons.push({ x: cell.x, y: cell.y }); state.commandsUsed++;
+      A.beacon(); updateHud();
+    }
+  });
+
+  // ---- input: levels canvas (swipe circles: prev / current / next) ----
+  $('levels-cv').addEventListener('pointerdown', (e) => {
+    A.unlock();
+    const rect = $('levels-cv').getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    lvPointer = { x: mx, y: my };
+    for (const h of levelHits) {
+      if (Math.hypot(mx - h.x, my - h.y) <= h.rad * 1.4) {
+        if (h.n !== levelsSel) { A.click(); levelsSel = h.n; updateLevelsUI(); }
+        lvPointer = null;
+        return;
+      }
+    }
+    if (levelArrows.left && Math.hypot(mx - levelArrows.left.x, my - levelArrows.left.y) <= levelArrows.left.rad * 1.6) {
+      A.click(); levelsSel = Math.max(1, levelsSel - 1); updateLevelsUI(); lvPointer = null; return;
+    }
+    if (levelArrows.right && Math.hypot(mx - levelArrows.right.x, my - levelArrows.right.y) <= levelArrows.right.rad * 1.6) {
+      A.click(); levelsSel = Math.min(50, levelsSel + 1); updateLevelsUI(); lvPointer = null; return;
+    }
+  });
+  $('levels-cv').addEventListener('pointerup', (e) => {
+    if (!lvPointer) return;
+    const rect = $('levels-cv').getBoundingClientRect();
+    const dx = (e.clientX - rect.left) - lvPointer.x;
+    lvPointer = null;
+    if (Math.abs(dx) > 36) {
+      A.click();
+      levelsSel = Math.max(1, Math.min(50, levelsSel + (dx < 0 ? 1 : -1)));
+      updateLevelsUI();
+    }
+  });
+
+  function flash(el) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
+
+  // ---- HUD ----
+  function updateHud() {
+    if (!state) return;
+    const lvl = state.level;
+    $('hud-level').textContent = 'LEVEL ' + lvl.level;
+    $('hud-saved').textContent = state.saved + '/' + lvl.civilians;
+    $('hud-died').textContent = state.died;
+    const tLeft = Math.max(0, Math.ceil(lvl.T_LIMIT - state.t));
+    $('hud-time').textContent = Math.floor(tLeft / 60) + ':' + String(tLeft % 60).padStart(2, '0');
+    $('hud-cmd').textContent = (lvl.commandsMax - state.commandsUsed) + ' CMD';
+    $('hud-beacon').textContent = (lvl.beaconsMax - state.beacons.length) + ' BCN';
+    const need = Math.ceil(lvl.civilians * 0.6);
+    $('hud-goal').textContent = 'SAVE ' + need;
+    $('hud-goal').classList.toggle('met', state.saved >= need);
+  }
+
+  // ---- buttons ----
+  $('btn-play').addEventListener('click', () => { A.click(); startIntro(); });
+  $('btn-skip').addEventListener('click', () => { A.click(); finishIntro(); });
+  $('btn-controls').addEventListener('click', () => { A.click(); $('controls').classList.add('on'); });
+  $('btn-controls-close').addEventListener('click', () => { A.click(); $('controls').classList.remove('on'); });
+  $('btn-levels').addEventListener('click', () => { A.click(); toLevels(); });
+  $('btn-howto').addEventListener('click', () => { A.click(); tutorialStep = 0; tutorialReturn = 'title'; showTutorial(); });
+  $('btn-back-title').addEventListener('click', () => { A.click(); toTitle(); });
+  $('btn-lv-play').addEventListener('click', () => {
+    if (levelsSel > progress.unlocked) return;
+    A.click(); startLevel(levelsSel);
+  });
+  function syncSoundLabels() {
+    const m = A.isMuted();
+    $('btn-mute').textContent = m ? '🔇' : '🔊';
+    $('btn-sound-title').textContent = m ? 'SOUND: OFF' : 'SOUND: ON';
+    $('btn-lv-sound').textContent = m ? 'SOUND: OFF' : 'SOUND: ON';
+  }
+  $('btn-sound-title').addEventListener('click', () => { A.toggleMute(); syncSoundLabels(); });
+  $('btn-lv-sound').addEventListener('click', () => { A.toggleMute(); syncSoundLabels(); });
+  $('btn-pause').addEventListener('click', () => { A.click(); paused = true; $('pause-menu').classList.add('on'); });
+  $('btn-resume').addEventListener('click', () => { A.click(); paused = false; $('pause-menu').classList.remove('on'); });
+  $('btn-restart').addEventListener('click', () => { A.click(); startLevel(levelNum); });
+  $('btn-quit').addEventListener('click', () => { A.click(); paused = false; $('pause-menu').classList.remove('on'); toLevels(); });
+  $('btn-speed').addEventListener('click', () => { speed = speed === 1 ? 2 : 1; $('btn-speed').textContent = speed + 'x'; A.click(); });
+  $('btn-mute').addEventListener('click', () => { A.toggleMute(); syncSoundLabels(); });
+  syncSoundLabels();
+  $('btn-r-retry').addEventListener('click', () => { A.click(); startLevel(levelNum); });
+  $('btn-r-next').addEventListener('click', () => { A.click(); startLevel(Math.min(50, levelNum + 1)); });
+  $('btn-r-levels').addEventListener('click', () => { A.click(); toLevels(); });
+  $('rotate-dismiss').addEventListener('click', () => { $('rotate-hint').classList.remove('on'); });
+
+  // ---- result ----
+  function showResult() {
+    const r = state.result;
+    if (r.cleared) {
+      A.win();
+      progress.unlocked = Math.max(progress.unlocked, Math.min(50, levelNum + 1));
+      const prev = progress.best[levelNum];
+      if (!prev || r.score > prev.score) progress.best[levelNum] = { score: r.score, stars: r.stars };
+      saveProgress();
+    } else A.lose();
+    $('r-title').textContent = r.cleared ? 'CITY EVACUATED' : 'NOT ENOUGH SAVED';
+    $('r-title').className = r.cleared ? 'win' : 'lose';
+    $('r-stars').innerHTML = '★'.repeat(r.stars) + '<i>' + '★'.repeat(3 - r.stars) + '</i>';
+    $('r-lines').innerHTML =
+      line('People saved', r.saved + ' / ' + r.n + '  (' + Math.round(r.savedPct * 100) + '%)') +
+      line('Rescue points', 50 * r.saved) +
+      line('Speed bonus', r.speedPts) +
+      line('Flow bonus', r.flowPts) +
+      line('Unspent commands', r.unspentPts) +
+      line('<b>Total</b>', '<b>' + r.score + '</b>');
+    $('btn-r-next').style.display = r.cleared && levelNum < 50 ? '' : 'none';
+    $('result').classList.add('on');
+    function line(k, v) { return `<div class="r-line"><span>${k}</span><span>${v}</span></div>`; }
+  }
+
+  // ---- main loop ----
+  let savedMemo = 0, diedMemo = 0, warnedMemo = false;
+  function frame(ts) {
+    requestAnimationFrame(frame);
+    const dt = Math.min(0.1, (ts - lastTs) / 1000 || 0);
+    lastTs = ts;
+    const t = ts / 1000;
+    if (screen === 'title') {
+      const P = titleScene.draw(t + titleWarp, progress);
+      setSeasonUI(P);
+      return;
+    }
+    if (screen === 'levels') {
+      const out = levelsScene.draw(t + 6 + titleWarp, progress, { sel: levelsSel, themeOf });
+      levelHits = out.hits;
+      levelArrows = out.arrows;
+      setSeasonUI(out.P);
+      return;
+    }
+    if (screen === 'intro') {
+      if (!introT0) introT0 = t;
+      const r = introScene.draw(t - introT0);
+      if (r.done) finishIntro();
+      return;
+    }
+    if (screen !== 'game' || !state) return;
+
+    if (!paused && !state.over && tutorialStep < 0) {
+      acc += dt * speed;
+      while (acc >= S.DT) {
+        S.simTick(state);
+        acc -= S.DT;
+        if (state.over) break;
+      }
+      if (state.saved > savedMemo) A.save();
+      if (state.died > diedMemo) A.death();
+      savedMemo = state.saved; diedMemo = state.died;
+      const anyWarn = state.hazards.some(h => h === 1);
+      if (anyWarn && !warnedMemo) A.warn();
+      warnedMemo = anyWarn;
+      updateHud();
+      if (state.over) showResult();
+    }
+    renderer.draw(state, t);
+  }
+
+  function checkRotate() {
+    const portrait = window.innerHeight > window.innerWidth;
+    if (portrait && screen === 'game') $('rotate-hint').classList.add('on');
+  }
+  window.addEventListener('resize', () => { renderer.resize(); titleScene.resize(); levelsScene.resize(); introScene.resize(); checkRotate(); });
+  renderer.resize(); titleScene.resize(); levelsScene.resize(); introScene.resize();
+  show('scr-title');
+  requestAnimationFrame(frame);
+
+  // headless demo/test mode
+  const q = new URLSearchParams(location.search);
+  titleWarp = parseFloat(q.get('tw') || '0');
+  if (q.get('overlay') === 'controls') $('controls').classList.add('on');
+  if (q.get('overlay') === 'howto') $('howto').classList.add('on');
+  if (q.get('screen') === 'intro') {
+    startIntro();
+    introT0 = -(parseFloat(q.get('warp') || '0'));
+  } else if (q.get('screen') === 'levels') {
+    progress.unlocked = Math.max(progress.unlocked, 4);
+    progress.best = progress.best || {};
+    progress.best[1] = progress.best[1] || { score: 900, stars: 2 };
+    progress.best[2] = progress.best[2] || { score: 700, stars: 1 };
+    toLevels();
+    if (q.get('lv')) { levelsSel = Math.max(1, Math.min(50, parseInt(q.get('lv')) || 1)); updateLevelsUI(); }
+  } else if (q.get('auto')) {
+    const n = Math.max(1, Math.min(50, parseInt(q.get('auto')) || 1));
+    startLevel(n);
+    if (!q.get('tut')) { $('tutorial').classList.remove('on'); tutorialStep = -1; }
+    if (q.get('demo')) {
+      const cmds = S.solverCommands(state.level, state.level.hazards, true);
+      for (const c of cmds) {
+        if (c.action === 'beacon') { state.beacons.push({ x: c.x, y: c.y }); state.commandsUsed++; }
+        else { const g = state.gateAt[L.idx(c.x, c.y)]; if (g) { g.open = !g.open; state.commandsUsed++; } }
+      }
+      updateHud();
+    }
+    if (q.get('fast')) { speed = 2; $('btn-speed').textContent = '2x'; }
+    const warp = parseFloat(q.get('warp') || '0');
+    if (warp > 0) { const nn = Math.min(20000, Math.round(warp / S.DT)); for (let i = 0; i < nn && !state.over; i++) S.simTick(state); updateHud(); if (state.over) showResult(); }
+  }
+})(typeof self !== 'undefined' ? self : this);
+
+
+</script>
+</body>
+</html>
