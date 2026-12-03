@@ -935,14 +935,16 @@
   ];
 
   function makeRenderer(canvas) {
-    const ctx = canvas.getContext('2d');
+    const mainCtx = canvas.getContext('2d');
+    let ctx = mainCtx;
+    let cache = null, cacheKey = '', cdpr = 1;
     let s = 32, ox = 0, oy = 0, cw = 0, ch = 0;
 
     function resize() {
       const dpr = Math.min(1.5, window.devicePixelRatio || 1);
       cw = canvas.clientWidth; ch = canvas.clientHeight;
       canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); cdpr = dpr; cache = null; cacheKey = '';
       s = Math.floor(Math.min(cw / (W + 1.6), ch / (H + 2.8)));
       ox = Math.round((cw - W * s) / 2);
       oy = Math.round((ch - H * s) / 2 + s * 0.9);
@@ -955,7 +957,8 @@
       return (x >= 0 && y >= 0 && x < W && y < H) ? { x, y } : null;
     }
 
-    function drawGround(state, tNow) {
+    function drawStatic(state) {
+      const tNow = 0;
       const lvl = state.level;
       const g = ctx.createLinearGradient(0, 0, 0, ch);
       g.addColorStop(0, '#141a2e'); g.addColorStop(1, '#0c1020');
@@ -988,6 +991,21 @@
         }
       }
 
+    }
+
+    function drawGround(state, tNow) {
+      const lvl = state.level;
+      let sig = '';
+      for (const k in state.exitAt) { const e = state.exitAt[k]; if (e && e.shut) sig += k + ','; }
+      const key = lvl.level + '|' + cw + 'x' + ch + '|' + sig + '|' + (state.t0 || '');
+      if (!cache || cacheKey !== key) {
+        if (!cache) { cache = document.createElement('canvas'); }
+        cache.width = Math.round(cw * cdpr); cache.height = Math.round(ch * cdpr);
+        ctx = cache.getContext('2d'); ctx.setTransform(cdpr, 0, 0, cdpr, 0, 0);
+        drawStatic(state);
+        ctx = mainCtx; cacheKey = key;
+      }
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(cache, 0, 0); ctx.restore();
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         const hz = state.hazards[L.idx(x, y)];
         if (!hz) continue;
