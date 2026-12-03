@@ -945,9 +945,10 @@
       cw = canvas.clientWidth; ch = canvas.clientHeight;
       canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); cdpr = dpr; cache = null; cacheKey = '';
-      s = Math.floor(Math.min(cw / (W + 1.6), ch / (H + 2.8)));
+      const topR = Math.min(46, ch * 0.12), botR = Math.min(30, ch * 0.08);
+      s = Math.floor(Math.min(cw / (W + 1.6), (ch - topR - botR) / (H + 0.2)));
       ox = Math.round((cw - W * s) / 2);
-      oy = Math.round((ch - H * s) / 2 + s * 0.9);
+      oy = Math.round(topR + (ch - topR - botR - H * s) / 2 + s / 2);
     }
 
     const px = (x) => ox + x * s;
