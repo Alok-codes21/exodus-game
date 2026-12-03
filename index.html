@@ -48,6 +48,8 @@
   #cv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
   #hud { position: fixed; top: 0; left: 0; right: 0; display: none; align-items: center; gap: 6px; padding: calc(6px + env(safe-area-inset-top)) 8px 6px; background: linear-gradient(rgba(8,10,22,0.88), rgba(8,10,22,0.55) 75%, transparent); z-index: 5; flex-wrap: wrap; }
   #hud.on { display: flex; }
+  #objective { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: none; justify-content: center; padding: 2px 10px calc(2px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgba(8,10,22,0.92) 40%); pointer-events: none; }
+  #objective span { font-size: clamp(11px, 3vh, 15px); font-weight: 800; letter-spacing: 0.03em; color: #fff3b0; text-align: center; text-shadow: 0 1px 3px #000; background: rgba(40,50,90,0.85); border: 2px solid #ffd35a; border-radius: 8px; padding: 2px 12px; white-space: nowrap; }
   .hud-item { background: rgba(28,36,64,0.85); border-radius: 9px; padding: 5px 10px; font-size: 13px; font-weight: 700; white-space: nowrap; }
   #hud-goal { background: rgba(120,60,60,0.85); }
   #hud-goal.met { background: rgba(40,110,60,0.9); }
@@ -124,6 +126,8 @@
     <button class="hud-btn" id="btn-mute">🔊</button>
     <button class="hud-btn" id="btn-pause">☰</button>
   </div>
+
+  <div id="objective"><span id="obj-text"></span></div>
 
   <!-- rotate hint -->
   <div id="rotate-hint"><span>📱 Rotate your phone for the best view</span><button id="rotate-dismiss">✕</button></div>
@@ -1764,6 +1768,7 @@
   function show(id) {
     for (const el of document.querySelectorAll('.screen')) el.classList.toggle('on', el.id === id);
     $('hud').classList.toggle('on', id === 'scr-game');
+    $('objective').style.display = id === 'scr-game' ? 'flex' : 'none';
   }
   function toTitle() { screen = 'title'; show('scr-title'); }
   function startIntro() {
@@ -1825,9 +1830,9 @@
 
   // ---- tutorial ----
   const TUT = [
-    { t: 'Your people are trapped', b: 'They wander the streets but do NOT know the way out. Without you, nobody survives.' },
-    { t: 'Drop beacons', b: 'Tap any street to place a BEACON. People near it learn the route to an exit and walk there. Beacons are limited!' },
-    { t: 'Mind the hazards', b: 'A flashing ! warns of danger 3 seconds before it turns deadly. Tap a yellow GATE to close or open it. Save at least 60% to clear the level.' },
+    { t: 'YOUR GOAL', b: 'Get people to the green OUT signs before the water or fire reaches them. Save enough of them to win.' },
+    { t: 'TAP THE STREET', b: 'People do not know the way. Tap a dark street near them to drop a BEACON. They follow it and walk to the nearest OUT.' },
+    { t: 'WATCH FOR !', b: 'A flashing ! means danger in 3 seconds. Tap a yellow G gate to close it and block the danger. Then keep tapping streets.' },
   ];
   function showTutorial() {
     const s = TUT[tutorialStep];
@@ -1907,19 +1912,23 @@
   function flash(el) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
 
   // ---- HUD ----
+  const _hc = {};
+  function setT(id, v) { if (_hc[id] !== v) { _hc[id] = v; $(id).textContent = v; } }
   function updateHud() {
     if (!state) return;
     const lvl = state.level;
-    $('hud-level').textContent = 'LEVEL ' + lvl.level;
-    $('hud-saved').textContent = state.saved + '/' + lvl.civilians;
-    $('hud-died').textContent = state.died;
+    setT('hud-level', 'LEVEL ' + lvl.level);
+    setT('hud-saved', state.saved + '/' + lvl.civilians);
+    setT('hud-died', state.died);
     const tLeft = Math.max(0, Math.ceil(lvl.T_LIMIT - state.t));
-    $('hud-time').textContent = Math.floor(tLeft / 60) + ':' + String(tLeft % 60).padStart(2, '0');
-    $('hud-cmd').textContent = (lvl.commandsMax - state.commandsUsed) + ' CMD';
-    $('hud-beacon').textContent = (lvl.beaconsMax - state.beacons.length) + ' BCN';
+    setT('hud-time', Math.floor(tLeft / 60) + ':' + String(tLeft % 60).padStart(2, '0'));
+    setT('hud-cmd', (lvl.commandsMax - state.commandsUsed) + ' CMD');
+    setT('hud-beacon', (lvl.beaconsMax - state.beacons.length) + ' BCN');
     const need = Math.ceil(lvl.civilians * 0.6);
-    $('hud-goal').textContent = 'SAVE ' + need;
+    setT('hud-goal', 'SAVE ' + need);
     $('hud-goal').classList.toggle('met', state.saved >= need);
+    const left = lvl.beaconsMax - state.beacons.length;
+    setT('obj-text', 'GOAL: save ' + need + ' of ' + lvl.civilians + ' to OUT  |  TAP street = beacon (' + left + ')  |  TAP G = gate');
   }
 
   // ---- buttons ----
@@ -1981,6 +1990,7 @@
 
   // ---- main loop ----
   let savedMemo = 0, diedMemo = 0, warnedMemo = false;
+  let lastDrawTs = 0;
   function frame(ts) {
     requestAnimationFrame(frame);
     const dt = Math.min(0.1, (ts - lastTs) / 1000 || 0);
@@ -2022,7 +2032,7 @@
       updateHud();
       if (state.over) showResult();
     }
-    renderer.draw(state, t);
+    if (ts - lastDrawTs >= 30) { lastDrawTs = ts; renderer.draw(state, t); }
   }
 
   function checkRotate() {
