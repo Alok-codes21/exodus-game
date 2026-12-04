@@ -1858,6 +1858,15 @@
     for (const el of document.querySelectorAll('.screen')) el.classList.toggle('on', el.id === id);
     $('hud').classList.toggle('on', id === 'scr-game');
     $('objective').style.display = id === 'scr-game' ? 'flex' : 'none';
+    fixSizes();
+  }
+  function fixSizes() {
+    const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+    const pairs = [['title-cv', () => titleScene.resize()], ['levels-cv', () => levelsScene.resize()], ['intro-cv', () => introScene.resize()]];
+    for (const [id, fn] of pairs) {
+      const c = document.getElementById(id);
+      if (c && c.clientWidth > 0 && Math.abs(c.width - Math.round(c.clientWidth * dpr)) > 1) fn();
+    }
   }
   function toTitle() { screen = 'title'; show('scr-title'); }
   function startIntro() {
@@ -2102,6 +2111,7 @@
     const dt = Math.min(0.1, (ts - lastTs) / 1000 || 0);
     lastTs = ts;
     const t = ts / 1000;
+    if (screen !== 'game') fixSizes();
     if (screen === 'title') {
       const P = titleScene.draw(t + titleWarp, progress);
       setSeasonUI(P);
