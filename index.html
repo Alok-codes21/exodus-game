@@ -1689,6 +1689,38 @@
       ctx.fillRect(0, 0, px, ch); ctx.fillRect(px + pw, 0, cw - px - pw, ch);
       // panel
       ctx.drawImage(osc, 0, CROP_Y, LV_W, CROP_H, px, py, pw, ph);
+      // ASCII jumping fish + swing overlay (always visible, drawn per frame)
+      {
+        ctx.save();
+        ctx.beginPath(); ctx.rect(px, py, pw, ph); ctx.clip();
+        const fs2 = Math.max(10, Math.round(ph * 0.045));
+        ctx.font = 'bold ' + fs2 + 'px ui-monospace, Menlo, Consolas, monospace';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        const cyc = (t % 5) / 5;
+        const wy = py + ph * 0.60;
+        if (cyc < 0.45) {
+          const u = cyc / 0.45;
+          const fx = px + pw * (0.34 + 0.30 * u);
+          const fy = wy - Math.sin(u * Math.PI) * ph * 0.16;
+          const gl = u < 0.5 ? '><>' : '<><';
+          ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,30,40,0.9)'; ctx.strokeText(gl, fx, fy);
+          ctx.fillStyle = '#ffe9a0'; ctx.fillText(gl, fx, fy);
+          if (u < 0.15 || u > 0.85) {
+            ctx.fillStyle = 'rgba(230,255,255,0.9)';
+            ctx.fillText('~ o ~', px + pw * (u < 0.5 ? 0.34 : 0.64), wy + fs2 * 0.5);
+          }
+        }
+        // swing: two ropes + seat swaying from a branch
+        const sx = px + pw * 0.80, sy = py + ph * 0.10, L2 = ph * 0.20;
+        const ang = Math.sin(t * 1.6) * 0.55;
+        const bx = sx + Math.sin(ang) * L2, by = sy + Math.cos(ang) * L2;
+        ctx.strokeStyle = 'rgba(40,24,10,0.95)'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(sx - 5, sy); ctx.lineTo(bx - 7, by); ctx.moveTo(sx + 5, sy); ctx.lineTo(bx + 7, by); ctx.stroke();
+        ctx.fillStyle = '#f4d28a'; ctx.fillText('[===]', bx, by + fs2 * 0.2);
+        ctx.fillStyle = '#ff9fc4'; ctx.fillText('o', bx, by - fs2 * 0.9);
+        ctx.fillStyle = '#ff9fc4'; ctx.fillText('/|\\', bx, by - fs2 * 0.2);
+        ctx.restore();
+      }
 
       // level circles on the grass: prev | CURRENT | next
       const sel = (ui && ui.sel) || 1;
