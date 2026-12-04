@@ -585,6 +585,7 @@
   }
 
   function pedTick(state, p) {
+    p.ox = p.x; p.oy = p.y;
     if (!p.alive || p.saved) return;
     const c = cellOf(p);
     const ci = idx(c.x, c.y);
@@ -1161,7 +1162,8 @@
     }
 
     function drawPerson(p, tNow, state) {
-      const X = px(p.x), Y = py(p.y);
+      const ia = curAlpha, ipx = p.ox === undefined ? p.x : p.ox + (p.x - p.ox) * ia, ipy = p.oy === undefined ? p.y : p.oy + (p.y - p.oy) * ia;
+      const X = px(ipx), Y = py(ipy);
       const bobA = Math.abs(Math.sin(p.bob * 6)) * s * 0.05;
       ctx.fillStyle = 'rgba(0,0,0,0.4)';
       ctx.beginPath(); ctx.ellipse(X, Y + s * 0.3, s * 0.2, s * 0.08, 0, 0, 7); ctx.fill();
@@ -1211,7 +1213,9 @@
       }
     }
 
-    function draw(state, tNow) {
+    let curAlpha = 1;
+    function draw(state, tNow, alpha) {
+      curAlpha = alpha === undefined ? 1 : Math.max(0, Math.min(1, alpha));
       drawGround(state, tNow);
       drawActors(state, tNow);
       drawWindWarn(state, tNow);
@@ -2134,7 +2138,7 @@
       updateHud();
       if (state.over) showResult();
     }
-    if (ts - lastDrawTs >= ((paused || state.over) ? 100 : 30)) { lastDrawTs = ts; renderer.draw(state, t); }
+    if (ts - lastDrawTs >= ((paused || state.over) ? 100 : 30)) { lastDrawTs = ts; renderer.draw(state, t, (paused || state.over) ? 1 : acc / S.DT); }
   }
 
   let rotDismissed = false;
